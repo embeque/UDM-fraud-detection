@@ -68,3 +68,48 @@ LEGIT_PATTERN = "none"
 
 # Operational definition of a "modest" amount for stealthy fraud (PKR).
 STEALTH_AMOUNT_LIMIT_PKR = 5_000
+
+# ---------------------------------------------------------------------------
+# Modelling and evaluation defaults (Experiment A, Phase 3).
+# ---------------------------------------------------------------------------
+EXPERIMENT_A_NAME = "A (synthetic mobile wallet)"
+EXPERIMENT_B_NAME = "B (PaySim)"
+
+TRAIN_FRACTION = 0.6
+VALIDATION_FRACTION = 0.2
+TEST_FRACTION = 0.2
+
+CV_FOLDS = 3
+CV_SCORING = "average_precision"
+N_JOBS = -1
+DEFAULT_THRESHOLD = 0.5
+MAX_SINGLE_FEATURE_AUC = 0.95
+NEAR_PERFECT_PR_AUC_WARNING = 0.98
+
+# Single threshold rule baseline for Experiment A: a ratio feature, with its
+# threshold chosen on the training split by maximising F1.
+RULE_BASELINE_FEATURE = "amount_to_balance"
+
+# Small hyperparameter grids searched with StratifiedKFold on training data.
+# scikit-learn 1.10 deprecates C in favour of alpha (alpha = 1 / C).
+LR_PARAM_GRID = {"model__alpha": [0.1, 1.0, 10.0, 100.0]}
+DT_PARAM_GRID = {
+    "model__max_depth": [4, 6, 8, None],
+    "model__min_samples_leaf": [1, 10],
+}
+RF_PARAM_GRID = {
+    "model__n_estimators": [100, 200],
+    "model__max_depth": [8, None],
+}
+SUPERVISED_MODELS = ["Logistic Regression", "Decision Tree", "Random Forest"]
+CLASS_WEIGHT_OPTIONS: list[str | None] = [None, "balanced"]
+
+# Isolation Forest is fitted without labels; these settings are fixed and not
+# tuned with labels. Its threshold is still chosen on validation.
+ISOLATION_FOREST_N_ESTIMATORS = 200
+ISOLATION_FOREST_MAX_SAMPLES = "auto"
+ISOLATION_FOREST_CONTAMINATION = "auto"
+
+# Display/rounding settings for saved result tables.
+METRIC_DECIMALS = 4
+THRESHOLD_DECIMALS = 6

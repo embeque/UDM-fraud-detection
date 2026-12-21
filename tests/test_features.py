@@ -51,7 +51,7 @@ def test_time_feature_transformer_works_in_pipeline() -> None:
     )
     pipeline = Pipeline([("time", TimeFeatureTransformer())])
     transformed = pipeline.fit_transform(df)
-    expected = compute_time_features(df)
+    expected = compute_time_features(df).astype(float)
     pd.testing.assert_frame_equal(transformed, expected)
     names = pipeline.named_steps["time"].get_feature_names_out()
     assert list(names) == TIME_FEATURES

@@ -1,0 +1,37 @@
+{
+  "phase": "Phase 3 validation study (test split not scored)",
+  "experiment": "A (synthetic mobile wallet)",
+  "seed": 42,
+  "input": "data/generated/transactions.csv",
+  "split": {
+    "train_rows": 18000,
+    "validation_rows": 6000,
+    "test_rows": 6000,
+    "train_fraud": 360,
+    "validation_fraud": 120,
+    "test_fraud": 120
+  },
+  "cv_folds": 3,
+  "cv_scoring": "average_precision",
+  "max_single_feature_auc": {
+    "value": 0.9043,
+    "feature": "amount_sum_1h",
+    "threshold": 0.95
+  },
+  "rule_baseline": {
+    "feature": "amount_to_balance",
+    "threshold_chosen_on_training": 0.321796,
+    "training_median_fill": 0.0203
+  },
+  "tuned_thresholds_on_validation": {
+    "Logistic Regression (none)": 0.276184,
+    "Logistic Regression (balanced)": 0.982221,
+    "Decision Tree (none)": 0.454545,
+    "Decision Tree (balanced)": 0.93038,
+    "Random Forest (none)": 0.4,
+    "Random Forest (balanced)": 0.555,
+    "Isolation Forest": 0.546608
+  },
+  "max_validation_pr_auc": 0.8798,
+  "near_perfect_warning": false
+}

@@ -1,0 +1,7 @@
+model,imbalance_method,best_params,cv_pr_auc_mean,cv_pr_auc_std
+Logistic Regression,none,"{""model__alpha"": 0.1}",0.698,0.0422
+Logistic Regression,balanced,"{""model__alpha"": 0.1}",0.6538,0.0539
+Decision Tree,none,"{""model__max_depth"": 6, ""model__min_samples_leaf"": 10}",0.6997,0.051
+Decision Tree,balanced,"{""model__max_depth"": null, ""model__min_samples_leaf"": 10}",0.6399,0.0173
+Random Forest,none,"{""model__max_depth"": null, ""model__n_estimators"": 100}",0.8342,0.0336
+Random Forest,balanced,"{""model__max_depth"": null, ""model__n_estimators"": 200}",0.8058,0.0161

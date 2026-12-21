@@ -271,8 +271,12 @@ class TimeFeatureTransformer(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Transform a timestamp column into hour/day/weekend/night features."""
-        return compute_time_features(X)
+        """Transform a timestamp column into numeric time features.
+
+        Values are cast to float so the transformer contributes numeric
+        columns inside a scikit-learn model matrix.
+        """
+        return compute_time_features(X).astype(float)
 
     def get_feature_names_out(
         self, input_features: Any = None

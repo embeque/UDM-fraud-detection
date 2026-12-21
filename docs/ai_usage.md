@@ -116,6 +116,40 @@ continue
   notebook execution through `jupyter nbconvert`. No results or screenshots were
   invented; all numbers come from the generated data and saved output files.
 
+### 4. Prompt to start Phase 3, 21 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 3 actions taken by the AI
+
+- Extended `src/config.py` with split fractions, cross-validation settings, single
+  feature AUC and near-perfect PR-AUC limits, ratio-rule baseline feature, small
+  hyperparameter grids, class-weight options and fixed Isolation Forest settings.
+- Wrote `src/pipeline.py` (causal history features before splitting, stratified
+  60/20/20 split, shared `ColumnTransformer` pipeline with `TimeFeatureTransformer`,
+  imputers, scaler and one-hot encoder, estimator factories).
+- Wrote `src/evaluate.py` (score extraction, fraud-class metrics and confusion
+  counts, F1 threshold tuning, result table helpers, PR-curve points).
+- Wrote `src/train.py` (load data, training-split single-feature AUC screen,
+  Dummy baseline, single ratio rule baseline, supervised models with both class
+  weight options and grid search, Isolation Forest without labels, validation
+  result tables and PR-curve plot).
+- Updated `src/features.py` so `TimeFeatureTransformer` returns float columns and
+  updated `tests/test_features.py`; added `tests/test_evaluate.py`,
+  `tests/test_pipeline.py` and `tests/test_train.py`.
+- Appended a Phase 3 validation section to `notebooks/fraud_analysis.ipynb` and
+  re-executed it with `jupyter nbconvert` (0 errors, 8 embedded images).
+- Ran the validation study, fixed scikit-learn 1.10 Logistic Regression deprecation
+  warnings (`C` -> `alpha`), fixed a wrong hand-calculated test expectation, then
+  re-ran `pytest -q` (46 passed), `ruff check .` (passed) and the notebook.
+- No test metrics, screenshots, results or history were invented; validation
+  numbers come from `reports/results/validation_results.csv` written by
+  `python -m src.train`.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

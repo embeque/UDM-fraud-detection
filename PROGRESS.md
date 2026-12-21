@@ -7,7 +7,7 @@
 | 0 | Setup | Done | `pytest -q` passes (4 tests), `ruff check .` passes, first commit made |
 | 1 | Generator | Done | `pytest -q` passes (19 tests), `ruff check .` passes; 30,000 rows, 600 fraud (2.00%), 5 patterns x 120 rows; same seed gives identical CSV bytes |
 | 2 | Features and EDA | Done | `pytest -q` passes (28 tests), `ruff check .` passes; `nbconvert` executes the notebook with no errors; 7 captioned figures (`reports/figures/`) and 14 result files (`reports/results/`); assertions pass |
-| 3 | Models | Pending | |
+| 3 | Models | Done | `pytest -q` passes (46 tests), `ruff check .` passes; `python -m src.train` writes `reports/results/validation_results.csv` (16 rows), hyperparameters, training single-feature AUC screen (max 0.9043, below 0.95) and validation PR curves; validation PR-AUC max 0.8798, no near-perfect warning; notebook runs with 0 errors and 8 embedded figures |
 | 4 | Rules, decisions and cost | Pending | |
 | 5 | predict.py | Pending | |
 | 6 | PaySim benchmark | Pending | |
@@ -266,3 +266,161 @@ Regression, Decision Tree, Random Forest and Isolation Forest, imbalance study
 (`class_weight=None` versus `"balanced"`, default 0.5 versus tuned threshold),
 small `StratifiedKFold` hyperparameter search on training data, validation results
 table saved in `reports/results/`, and training-split single-feature AUC check.
+
+## Phase 3: Models
+
+### Done
+- Added modelling defaults to `src/config.py`: 60/20/20 split fractions, 3-fold
+  `StratifiedKFold` with average-precision scoring, default 0.5 threshold, 0.95
+  single-feature AUC limit, 0.98 PR-AUC warning level, ratio baseline feature
+  (`amount_to_balance`), small grids for Logistic Regression, Decision Tree and
+  Random Forest, class-weight options and fixed Isolation Forest settings.
+- Wrote `src/pipeline.py`:
+  - `build_model_frame` computes the causal history features on the time-sorted
+    data before splitting (label-free and past-only) and prepares numeric/categorical
+    columns.
+  - `split_model_frame` makes a reproducible stratified 60/20/20 train/validation/
+    test split with seed 42.
+  - `make_preprocessor` builds a `ColumnTransformer` with the custom
+    `TimeFeatureTransformer`, median imputation + `StandardScaler` for numeric
+    features and most-frequent imputation + `OneHotEncoder` for categoricals.
+  - `split_features_target` excludes identifiers, labels (`is_fraud`,
+    `fraud_pattern`) and the raw timestamp from the model input matrix.
+  - Factories create the majority `DummyClassifier`, supervised estimators with
+    `class_weight=None` or `"balanced"`, and the label-free `IsolationForest`
+    pipeline.
+- Wrote `src/evaluate.py`: score extraction (fraud probability for classifiers,
+  `-score_samples` for Isolation Forest), fraud-class precision/recall/F1/PR-AUC and
+  confusion counts, F1 threshold tuning, standard result rows and PR-curve points.
+- Wrote `src/train.py` (run with `python -m src.train`):
+  - Loads the generated CSV with type checks.
+  - Screens every raw and engineered feature on the training split only and asserts
+    that no single feature has ROC-AUC above 0.95.
+  - Fits the DummyClassifier baseline, the single ratio rule baseline (threshold
+    chosen on training data) and each supervised model with both class-weight
+    settings, searching each small grid with `StratifiedKFold` on training data and
+    scoring validation data at the default 0.5 and F1-tuned validation thresholds.
+  - Fits Isolation Forest without labels and tunes only its threshold on validation.
+  - Saves validation result tables and hyperparameters in `reports/results/`,
+    validation precision-recall curves in `reports/figures/`, and metadata
+    including split sizes and warning flags.
+- Updated `TimeFeatureTransformer` to output float columns so the preprocessed
+  matrix is numeric, and updated its unit test accordingly.
+- Appended a Phase 3 validation-study section to `notebooks/fraud_analysis.ipynb`
+  (reads saved validation output files, displays tables and the PR-curve figure,
+  with assertions) and re-executed the notebook.
+- Added `tests/test_evaluate.py`, `tests/test_pipeline.py` and `tests/test_train.py`
+  covering metrics, threshold tuning, split stratification/reproducibility, feature
+  exclusion, training-only imputation, estimator grids, Isolation Forest score
+  extraction, feature AUC screen and the ratio rule baseline.
+
+### Verified output
+
+```text
+$ .venv/bin/python -m src.train
+Loaded 30,000 raw rows from data/generated/transactions.csv
+Split (stratified, seed 42): train=18,000, validation=6,000, test=6,000 (test held out)
+Training single-feature AUC screen: max 0.9043 (amount_sum_1h), below 0.95
+Single ratio rule threshold chosen on training: 0.321796
+Validation results (thresholds and scores chosen on validation only):
+                                model imbalance_method  threshold  precision  recall     f1  pr_auc
+           DummyClassifier (majority)   not_applicable   0.500000     0.0000  0.0000 0.0000  0.0200
+Single ratio rule (amount_to_balance)   not_applicable   0.321796     0.5652  0.4333 0.4906  0.4293
+                  Logistic Regression             none   0.500000     0.7701  0.5583 0.6473  0.7217
+                  Logistic Regression             none   0.276184     0.6715  0.7667 0.7160  0.7217
+                  Logistic Regression         balanced   0.500000     0.3979  0.9583 0.5623  0.6725
+                  Logistic Regression         balanced   0.982221     0.6296  0.7083 0.6667  0.6725
+                        Decision Tree             none   0.500000     0.7308  0.6333 0.6786  0.7869
+                        Decision Tree             none   0.454545     0.7265  0.7083 0.7173  0.7869
+                        Decision Tree         balanced   0.500000     0.4721  0.9167 0.6232  0.7332
+                        Decision Tree         balanced   0.930380     0.6478  0.8583 0.7384  0.7332
+                        Random Forest             none   0.500000     0.8469  0.6917 0.7615  0.8798
+                        Random Forest             none   0.400000     0.8033  0.8167 0.8099  0.8798
+                        Random Forest         balanced   0.500000     0.7133  0.8500 0.7757  0.8754
+                        Random Forest         balanced   0.555000     0.7833  0.7833 0.7833  0.8754
+                     Isolation Forest   not_applicable   0.500000     0.2174  0.5417 0.3103  0.3577
+                     Isolation Forest   not_applicable   0.546608     0.6049  0.4083 0.4876  0.3577
+Wrote .../reports/results/validation_results.csv (16 rows)
+```
+
+```text
+$ .venv/bin/python -m pytest -q
+..............................................                           [100%]
+
+$ .venv/bin/ruff check .
+All checks passed!
+
+$ .venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipynb
+[NbConvertApp] Converting notebook notebooks/fraud_analysis.ipynb to notebook
+[NbConvertApp] Writing 593113 bytes to notebooks/fraud_analysis.ipynb
+```
+
+Notebook check from saved outputs: 39 cells, `errors: []`, 8 embedded images
+(7 EDA figures + Figure 8 for validation PR curves).
+
+Key measured Phase 3 facts (from saved files in `reports/results/`):
+
+- Split: 18,000 train (360 fraud), 6,000 validation (120 fraud), 6,000 test
+  (120 fraud, not scored).
+- Training-split single-feature AUC screen: maximum 0.9043 for `amount_sum_1h`;
+  next `txn_count_10min` 0.8433, `txn_count_1h` 0.8389, `txn_type=transfer` 0.8178.
+  All below 0.95.
+- Validation PR-AUC: Random Forest none 0.8798 (best), Random Forest balanced
+  0.8754, Decision Tree none 0.7869, Decision Tree balanced 0.7332, Logistic
+  Regression none 0.7217, Logistic Regression balanced 0.6725, single ratio rule
+  0.4293, Isolation Forest 0.3577, Dummy 0.0200. Maximum is below the 0.98
+  near-perfect warning level (`near_perfect_warning: false`).
+- Class weights at default 0.5: balanced weights raise recall (e.g. Logistic
+  Regression 0.558 -> 0.958) but lower precision (0.770 -> 0.398) and F1 at 0.5
+  (0.647 -> 0.562); PR-AUC is threshold-free and slightly lower with balanced
+  weights for all three supervised models.
+- Tuning the threshold raises F1 for every supervised model; examples: Random
+  Forest none 0.7615 -> 0.8099 (threshold 0.400), Decision Tree balanced
+  0.6232 -> 0.7384 (threshold 0.930380), Logistic Regression none 0.6473 ->
+  0.7160 (threshold 0.276184).
+- Ratio rule baseline: threshold 0.321796 chosen on training; validation precision
+  0.5652, recall 0.4333, F1 0.4906, PR-AUC 0.4293.
+
+### Decisions
+- Logistic Regression grid uses scikit-learn 1.10's `alpha` parameter instead of
+  the deprecated `C` (logistic regression still solves the same L2 problem). The
+  grid is `alpha` in `[0.1, 1.0, 10.0, 100.0]`.
+- Single-feature leakage screen runs on the training split only in
+  `src/train.py` (as required) and is saved to
+  `reports/results/training_feature_auc_screen.csv`.
+- Isolation Forest is fitted with features only (no labels); its score is
+  `-score_samples`; its validation threshold is tuned by F1 for this study, and
+  its fixed settings are not tuned using labels.
+- Thresholds in the Phase 3 validation table are study thresholds chosen on
+  validation. They are not final deployment thresholds; Phase 4 adds business rules
+  and cost-based decisions and freezes the final model and thresholds before
+  scoring the test split.
+- The test split exists and is kept untouched in Phase 3; no test metrics were
+  produced.
+
+### Problems faced
+- First version of `TimeFeatureTransformer.transform` returned integer/boolean
+  columns, which made the `ColumnTransformer` output dtype `object` and caused a
+  `numpy.isnan` dtype error during checking. Fixed by casting the time features to
+  float in the transformer and updating the unit test to expect float output.
+- scikit-learn 1.10 emitted `FutureWarning` messages during the first training run
+  because the Logistic Regression `C` parameter is deprecated. Switched the grid
+  to `alpha` (equivalent to `1/C`), confirmed no warnings, and re-ran the study.
+- One hand-written expected value in `tests/test_evaluate.py` was wrong (it expected
+  a false positive at threshold 0.25 when the score 0.2 was below the threshold).
+  Corrected the test input threshold to 0.15 so the example genuinely has one row
+  in each confusion-cell, and re-ran the tests.
+
+### Open issues / waiting on student
+- Roll number 4601 confirmed; GitHub repository link still to be provided later.
+- Instructor approval of PaySim and confirmation of Scenario 1 / Level 2 option A
+  remain student responsibilities.
+- `typst` for the PDF report is still not installed; will ask before installing in
+  Phase 9.
+
+### Next
+Phase 4: business rules R01-R09 as pure functions with reasons, rules table,
+decision logic combining model score and rules into Approve / Review / Block,
+cost table and threshold grid search on validation, sensitivity analysis, frozen
+thresholds and model, final test-set evaluation table (including rules only and
+model + rules rows), and required plots.
