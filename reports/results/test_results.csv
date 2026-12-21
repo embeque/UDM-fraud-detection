@@ -1,0 +1,19 @@
+experiment,model,imbalance_method,threshold,precision,recall,f1,pr_auc,tn,fp,fn,tp
+A (synthetic mobile wallet),DummyClassifier (majority),not_applicable,0.5,0.0,0.0,0.0,0.02,5880,0,120,0
+A (synthetic mobile wallet),Single ratio rule (amount_to_balance),not_applicable,0.321796,0.4444,0.3667,0.4018,0.3548,5825,55,76,44
+A (synthetic mobile wallet),Logistic Regression,none,0.5,0.7204,0.5583,0.6291,0.6713,5854,26,53,67
+A (synthetic mobile wallet),Logistic Regression,none,0.276184,0.6014,0.6917,0.6434,0.6713,5825,55,37,83
+A (synthetic mobile wallet),Logistic Regression,balanced,0.5,0.346,0.9083,0.5011,0.6488,5674,206,11,109
+A (synthetic mobile wallet),Logistic Regression,balanced,0.982221,0.5686,0.725,0.6374,0.6488,5814,66,33,87
+A (synthetic mobile wallet),Decision Tree,none,0.5,0.6161,0.575,0.5948,0.7027,5837,43,51,69
+A (synthetic mobile wallet),Decision Tree,none,0.454545,0.6032,0.6333,0.6179,0.7027,5830,50,44,76
+A (synthetic mobile wallet),Decision Tree,balanced,0.5,0.4122,0.9,0.5654,0.6282,5726,154,12,108
+A (synthetic mobile wallet),Decision Tree,balanced,0.93038,0.5287,0.7667,0.6259,0.6282,5798,82,28,92
+A (synthetic mobile wallet),Random Forest,none,0.5,0.7766,0.6083,0.6822,0.8142,5859,21,47,73
+A (synthetic mobile wallet),Random Forest,none,0.4,0.6772,0.7167,0.6964,0.8142,5839,41,34,86
+A (synthetic mobile wallet),Random Forest,balanced,0.5,0.5568,0.8167,0.6622,0.7793,5802,78,22,98
+A (synthetic mobile wallet),Random Forest,balanced,0.555,0.6187,0.7167,0.6641,0.7793,5827,53,34,86
+A (synthetic mobile wallet),Isolation Forest,not_applicable,0.5,0.2007,0.4917,0.285,0.3015,5645,235,61,59
+A (synthetic mobile wallet),Isolation Forest,not_applicable,0.546608,0.4848,0.4,0.4384,0.3015,5829,51,72,48
+A (synthetic mobile wallet),Rules only,not_applicable,n/a,0.2644,0.7667,0.3932,,5624,256,28,92
+A (synthetic mobile wallet),"Model + rules (Random Forest, none)",none,review=0.0900; block=0.6400,0.2698,0.9667,0.4218,0.8142,5566,314,4,116

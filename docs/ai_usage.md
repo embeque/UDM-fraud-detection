@@ -150,6 +150,52 @@ continue
   numbers come from `reports/results/validation_results.csv` written by
   `python -m src.train`.
 
+### 5. Prompt requesting compaction and starting Phase 4, 21 December 2026
+
+Verbatim text of the prompt:
+
+```text
+compact the session data on each continue so you will not skip the during the session details. now continue to the next phase
+```
+
+### Phase 4 actions taken by the AI
+
+- Read `AGENTS.md` and `PROGRESS.md` again at the start of the phase, including
+  the Phase 4 requirements (rules, cost-based thresholds, frozen model, test
+  evaluation and plots).
+- Added Phase 4 constants to `src/config.py` (R01-R09 thresholds, cost table
+  assumptions, review-cost sensitivity values, chosen model config and threshold
+  grid, artifact paths).
+- Wrote `src/rules.py` with nine pure rule functions R01-R09, rule metadata
+  (condition, action, reason, false-positive risk), precedence, code/text helpers
+  and `evaluate_rules`.
+- Extended `src/evaluate.py` with hard-prediction metric helpers
+  (`binary_metrics_from_predictions`, `make_hard_result_row`) for Rules only and
+  Model + rules rows.
+- Wrote `src/decision.py` with model/rule combination (rules only escalate),
+  cost table functions, decision summary, exhaustive validation threshold search
+  with deterministic tie-break, system comparison, review-cost sensitivity,
+  cost-vs-threshold plot, rule hit counting, and freezing the chosen Random
+  Forest pipeline and thresholds to `models/`.
+- Fixed a real `KeyError` in the first run by making `evaluate_rules_frame`
+  derive missing time features from `timestamp`; added a test for it.
+- Extended `src/train.py` with `--final` to score the held-out test split once
+  with the frozen model and thresholds, writing the 18-row test results table,
+  test decision comparison, metadata, rule hit counts and test PR/confusion
+  plots; no tuning on test.
+- Added `tests/test_rules.py` (14 tests), `tests/test_decision.py` (11 tests) and
+  two tests in `tests/test_evaluate.py`; corrected one test regex to match the
+  actual clear error message; ran the full suite and lint.
+- Appended the Phase 4 section and Figures 9-11 to
+  `notebooks/fraud_analysis.ipynb`, corrected hand-typed draft caption numbers
+  against saved CSVs (430 flagged test rows, 4.0% cost increase / PKR 2,420,
+  legitimate flags 161->314), and re-executed the notebook.
+- Wrote `docs/rules.md`, `docs/test_table.md` and generated
+  `reports/results/rules_demo_output.txt` from real function calls. Updated
+  `README.md`, `PROGRESS.md` (including a compact current-state block) and this
+  declaration. All numbers come from code-produced files; no results or
+  screenshots were invented.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

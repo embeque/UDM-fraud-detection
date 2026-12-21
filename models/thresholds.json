@@ -1,0 +1,64 @@
+{
+  "phase": "Phase 4 frozen decision system (before test evaluation)",
+  "experiment": "A (synthetic mobile wallet)",
+  "seed": 42,
+  "model_name": "Random Forest",
+  "class_weight": null,
+  "imbalance_method": "none",
+  "hyperparameters": {
+    "max_depth": null,
+    "n_estimators": 100
+  },
+  "hyperparameters_source": "reports/results/validation_hyperparameters.csv",
+  "model_artifact": "models/random_forest_pipeline.joblib",
+  "t_review": 0.09,
+  "t_block": 0.64,
+  "model_only_validation_thresholds": {
+    "t_review": 0.09,
+    "t_block": 0.64
+  },
+  "threshold_selection": "Grid search on validation split minimising total cost of model + rules (t_review < t_block, tie-break fewer flags then lower thresholds)",
+  "cost_assumptions_pkr": {
+    "fraud_approved": "transaction amount",
+    "fraud_review": 100.0,
+    "fraud_blocked": 0.0,
+    "legit_approved": 0.0,
+    "legit_review": 100.0,
+    "legit_blocked": 500.0,
+    "review_cost_sensitivity": [
+      50.0,
+      100.0,
+      200.0
+    ]
+  },
+  "rule_thresholds": {
+    "R01_min_txn_count_10min": 5,
+    "R02_amount_to_cust_avg_gt": 3.0,
+    "R03_night_amount_min_pkr": 50000.0,
+    "R04_amount_to_cust_avg_gt": 3.0,
+    "R06_failed_pin_min": 3,
+    "R07_distinct_senders_min": 10,
+    "R08_account_age_days_lt": 7,
+    "R08_amount_min_pkr": 20000.0,
+    "R09_amount_to_balance_min": 0.9
+  },
+  "validation_split": {
+    "rows": 6000,
+    "fraud_rows": 120
+  },
+  "validation_rule_rows_with_any_hit": 353,
+  "validation_rule_hit_counts": {
+    "R01": 14,
+    "R02": 24,
+    "R03": 49,
+    "R04": 190,
+    "R05": 65,
+    "R06": 118,
+    "R07": 10,
+    "R08": 0,
+    "R09": 0
+  },
+  "validation_combined_cost_pkr": 50911.0,
+  "validation_model_only_cost_pkr": 35896.0,
+  "frozen_before_test": true
+}

@@ -13,13 +13,20 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phase 0 (setup), Phase 1 (seeded generator, data dictionary, sample data and
-generator tests), Phase 2 (shared causal features, feature tests and the EDA
-notebook with captioned figures and saved results) and Phase 3 (preprocessing
-pipeline, stratified split, baselines, supervised models, Isolation Forest and the
-imbalance-handling validation study) are complete. Later phases will add business
-rules, decisions and cost analysis, `predict.py`, the PaySim benchmark, the
-dashboard and the report.
+Phases 0-4 are complete:
+
+- **Phase 0:** project setup, Python 3.12 environment and frozen requirements.
+- **Phase 1:** seeded synthetic generator, data dictionary, sample data and tests.
+- **Phase 2:** shared causal features, feature tests and the EDA notebook with
+  captioned figures and saved results.
+- **Phase 3:** preprocessing pipeline, stratified split, baselines, supervised
+  models, Isolation Forest and the imbalance-handling validation study.
+- **Phase 4:** business rules R01-R09, cost-based decision thresholds searched on
+  validation, frozen Random Forest model and thresholds, and one held-out test
+  evaluation with comparison table and plots.
+
+Later phases will add `predict.py`, the PaySim benchmark, the dashboard and the
+report.
 
 ## Environment
 
@@ -102,15 +109,53 @@ Outputs:
   flags),
 - `reports/figures/validation_precision_recall_curves.png`.
 
-Final decisions, business rules, cost analysis and test-set evaluation are added in
-Phase 4.
+## Business rules, decisions and held-out test (Experiment A, Phase 4)
+
+After generating the data (and running `python -m src.train` if the Phase 3
+validation files in `reports/results/` are not present), run:
+
+```bash
+python -m src.decision
+python -m src.train --final
+```
+
+- `python -m src.decision` searches `t_review < t_block` over 0.00-1.00 in steps
+  of 0.01 on the **validation split only**, minimising total cost with the
+  assumptions in `src/config.py`: missed fraud costs the transaction amount,
+  fraud or legitimate Review costs PKR 100, missed/approved legitimate costs 0
+  and a blocked legitimate transaction costs PKR 500. Ties prefer fewer flagged
+  rows, then lower thresholds.
+- It freezes the chosen Random Forest (`class_weight=None`, `max_depth=None`,
+  `n_estimators=100` from validation cross-validation) and thresholds
+  **`t_review = 0.09`, `t_block = 0.64`** in `models/random_forest_pipeline.joblib`
+  and `models/thresholds.json`. The **test split is not scored** by this command.
+- `python -m src.train --final` loads those frozen artifacts, scores the held-out
+  test split (6,000 rows, 120 fraud) once, and never tunes on test.
+- Rules R01-R09 are pure functions in `src/rules.py`; final decisions are
+  Approve / Review / Block, with rules able to only escalate the model decision.
+  The rules table, cost table, validation sensitivity and test results are in
+  `docs/rules.md`. The test evidence table is in `docs/test_table.md`.
+
+Outputs:
+
+- `models/random_forest_pipeline.joblib` and `models/thresholds.json` (frozen
+  before test);
+- `reports/results/validation_decision_comparison.csv`,
+  `review_cost_sensitivity.csv`, `validation_rule_hit_counts.csv`;
+- `reports/results/test_results.csv` (18 rows, held-out test: baselines, all
+  model/class-weight configurations, Rules only and Model + rules),
+  `test_decision_comparison.csv`, `test_metadata.json`, `test_rule_hit_counts.csv`;
+- `reports/figures/validation_cost_vs_threshold.png`,
+  `test_precision_recall_curve.png`, `test_confusion_matrices.png`.
 
 ## Checks
 
 ```bash
 pytest -q
 ruff check .
+jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipynb
 ```
 
-Run instructions for training, prediction and the dashboard will be added as those
+The committed notebook contains executed EDA and Phase 3/4 sections (0 errors).
+Run instructions for `predict.py` and the dashboard will be added as those
 components are built.

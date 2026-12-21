@@ -1,0 +1,10 @@
+rule_id,definition,action,validation_hits
+R01,txn_type == transfer and txn_count_10min >= 5,Block,14
+R02,is_new_device and amount_to_cust_avg > 3,Block,24
+R03,"is_night and txn_type == transfer and amount >= 50,000",Review,49
+R04,amount_to_cust_avg > 3,Review,190
+R05,is_new_device and is_new_receiver,Review,65
+R06,failed_pin_attempts >= 3,Review,118
+R07,txn_type == transfer and distinct_senders_to_receiver_24h >= 10,Review,10
+R08,"account_age_days < 7 and amount >= 20,000",Review,0
+R09,"txn_type in {transfer, cash_out} and is_new_receiver and amount_to_balance >= 0.9",Review,0

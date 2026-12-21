@@ -52,14 +52,13 @@ def positive_class_scores(fitted_pipeline: Any, features: pd.DataFrame) -> np.nd
     )
 
 
-def binary_metrics(
-    y_true: Any, scores: Any, threshold: float
+def binary_metrics_from_predictions(
+    y_true: Any, predictions: Any
 ) -> dict[str, float | int]:
-    """Compute fraud-class precision, recall, F1, PR-AUC and confusion counts."""
+    """Compute precision, recall, F1 and confusion counts for hard 0/1 flags."""
     y = np.asarray(y_true, dtype=int)
-    raw_scores = np.asarray(scores, dtype=float)
-    predictions = (raw_scores >= threshold).astype(int)
-    tn, fp, fn, tp = confusion_matrix(y, predictions, labels=[0, 1]).ravel()
+    flagged = np.asarray(predictions, dtype=int)
+    tn, fp, fn, tp = confusion_matrix(y, flagged, labels=[0, 1]).ravel()
 
     tp_float = float(tp)
     fp_float = float(fp)
@@ -71,23 +70,34 @@ def binary_metrics(
     else:
         f1 = 0.0
 
+    return {
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "tn": int(tn),
+        "fp": int(fp),
+        "fn": int(fn),
+        "tp": int(tp),
+    }
+
+
+def binary_metrics(
+    y_true: Any, scores: Any, threshold: float
+) -> dict[str, float | int]:
+    """Compute fraud-class precision, recall, F1, PR-AUC and confusion counts."""
+    y = np.asarray(y_true, dtype=int)
+    raw_scores = np.asarray(scores, dtype=float)
+    predictions = (raw_scores >= threshold).astype(int)
+    metrics = binary_metrics_from_predictions(y, predictions)
+
     if np.unique(y).size < 2:
         pr_auc = float("nan")
     elif np.unique(raw_scores).size <= 1:
         pr_auc = float(y.mean())
     else:
         pr_auc = float(average_precision_score(y, raw_scores))
-
-    return {
-        "precision": precision,
-        "recall": recall,
-        "f1": f1,
-        "pr_auc": pr_auc,
-        "tn": int(tn),
-        "fp": int(fp),
-        "fn": int(fn),
-        "tp": int(tp),
-    }
+    metrics["pr_auc"] = pr_auc
+    return metrics
 
 
 def tune_threshold_max_f1(y_true: Any, scores: Any) -> float:
@@ -152,6 +162,47 @@ def make_result_row(
 def results_frame(rows: list[dict[str, Any]]) -> pd.DataFrame:
     """Return result rows as a DataFrame with the standard columns in order."""
     return pd.DataFrame(rows, columns=METRIC_COLUMNS)
+
+
+def _format_threshold_value(threshold: Any) -> Any:
+    """Round numeric thresholds; keep descriptive text thresholds unchanged."""
+    if isinstance(threshold, (int, float, np.integer, np.floating)):
+        return round(float(threshold), config.THRESHOLD_DECIMALS)
+    return threshold
+
+
+def make_hard_result_row(
+    experiment: str,
+    model: str,
+    imbalance_method: str,
+    threshold: Any,
+    y_true: Any,
+    predictions: Any,
+    pr_auc: float = float("nan"),
+) -> dict[str, Any]:
+    """Build one results row from hard 0/1 predictions (Review/Block = 1).
+
+    Used for rules-only and combined model+rules rows. PR-AUC is left as NaN
+    for rules only because deterministic rules have no ranking score.
+    """
+    metrics = binary_metrics_from_predictions(y_true, predictions)
+    rounded_pr_auc = (
+        float("nan") if pd.isna(pr_auc) else round(float(pr_auc), config.METRIC_DECIMALS)
+    )
+    return {
+        "experiment": experiment,
+        "model": model,
+        "imbalance_method": imbalance_method,
+        "threshold": _format_threshold_value(threshold),
+        "precision": round(float(metrics["precision"]), config.METRIC_DECIMALS),
+        "recall": round(float(metrics["recall"]), config.METRIC_DECIMALS),
+        "f1": round(float(metrics["f1"]), config.METRIC_DECIMALS),
+        "pr_auc": rounded_pr_auc,
+        "tn": int(metrics["tn"]),
+        "fp": int(metrics["fp"]),
+        "fn": int(metrics["fn"]),
+        "tp": int(metrics["tp"]),
+    }
 
 
 def precision_recall_points(

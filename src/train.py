@@ -14,13 +14,14 @@ import json
 from pathlib import Path
 from typing import Any
 
+import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 
-from src import config, evaluate, pipeline
+from src import config, decision, evaluate, pipeline, rules
 from src.features import ENGINEERED_FEATURES, build_features
 from src.generator import RAW_COLUMNS
 
@@ -57,6 +58,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=config.FIGURES_DIR,
         help="Directory for validation plots.",
+    )
+    parser.add_argument(
+        "--models-dir",
+        type=Path,
+        default=config.MODELS_DIR,
+        help="Directory with frozen model and thresholds (with --final).",
+    )
+    parser.add_argument(
+        "--final",
+        action="store_true",
+        help=(
+            "Evaluate frozen model and thresholds on the held-out test split "
+            "instead of running the validation study."
+        ),
     )
     return parser.parse_args(argv)
 
@@ -472,10 +487,454 @@ def run_validation_study(
     return results
 
 
+def plot_test_precision_recall(
+    test_target: pd.Series,
+    chosen_scores: np.ndarray,
+    combined_predictions: np.ndarray,
+    rules_predictions: np.ndarray,
+    chosen_pr_auc: float,
+    output_path: Path,
+) -> None:
+    """Save the held-out test precision-recall curve with operating points."""
+    plt.switch_backend("Agg")
+    precision, recall = evaluate.precision_recall_points(test_target, chosen_scores)
+    figure, axis = plt.subplots(figsize=(8.5, 5.5))
+    axis.plot(
+        recall,
+        precision,
+        linewidth=1.8,
+        label=f"Random Forest (none), PR-AUC = {chosen_pr_auc:.4f}",
+    )
+    prevalence = float(test_target.mean())
+    axis.axhline(
+        prevalence,
+        color="grey",
+        linestyle="--",
+        linewidth=1.0,
+        label=f"Random baseline (prevalence {prevalence:.3f})",
+    )
+    combined_metrics = evaluate.binary_metrics_from_predictions(
+        test_target, combined_predictions
+    )
+    rules_metrics = evaluate.binary_metrics_from_predictions(
+        test_target, rules_predictions
+    )
+    axis.scatter(
+        [combined_metrics["recall"]],
+        [combined_metrics["precision"]],
+        color="#d62728",
+        marker="o",
+        s=55,
+        zorder=5,
+        label="Model + rules (frozen thresholds)",
+    )
+    axis.scatter(
+        [rules_metrics["recall"]],
+        [rules_metrics["precision"]],
+        color="#9467bd",
+        marker="s",
+        s=55,
+        zorder=5,
+        label="Rules only",
+    )
+    axis.set_xlabel("Recall (fraud class)")
+    axis.set_ylabel("Precision (fraud class)")
+    axis.set_title("Held-out test precision-recall curve (Experiment A)")
+    axis.set_xlim(0.0, 1.05)
+    axis.set_ylim(0.0, 1.05)
+    axis.grid(alpha=0.3)
+    axis.legend(bbox_to_anchor=(1.02, 1.0), loc="upper left", fontsize=8)
+    figure.savefig(output_path, dpi=120, bbox_inches="tight")
+    plt.close(figure)
+
+
+def plot_test_confusion_matrices(
+    test_target: pd.Series,
+    model_only_predictions: np.ndarray,
+    combined_predictions: np.ndarray,
+    t_review: float,
+    t_block: float,
+    output_path: Path,
+) -> None:
+    """Save test confusion matrices for model-only and model+rules decisions."""
+    plt.switch_backend("Agg")
+    figure, axes = plt.subplots(1, 2, figsize=(10, 4.4))
+    panels = [
+        ("Model only (Review/Block flagged)", model_only_predictions),
+        ("Model + rules (Review/Block flagged)", combined_predictions),
+    ]
+    for axis, (title, predictions) in zip(axes, panels):
+        metrics = evaluate.binary_metrics_from_predictions(
+            test_target, predictions
+        )
+        matrix = np.array(
+            [
+                [int(metrics["tn"]), int(metrics["fp"])],
+                [int(metrics["fn"]), int(metrics["tp"])],
+            ]
+        )
+        axis.imshow(matrix, cmap="Blues")
+        for row_position in range(2):
+            for column_position in range(2):
+                value = int(matrix[row_position, column_position])
+                text_color = "white" if value > matrix.max() / 2 else "black"
+                axis.text(
+                    column_position,
+                    row_position,
+                    f"{value:,}",
+                    ha="center",
+                    va="center",
+                    color=text_color,
+                )
+        axis.set_xticks([0, 1], ["Not flagged", "Flagged"])
+        axis.set_yticks([0, 1], ["Legitimate", "Fraud"])
+        axis.set_xlabel("Predicted decision")
+        axis.set_ylabel("Actual class")
+        axis.set_title(title, fontsize=10)
+    figure.suptitle(
+        f"Held-out test confusion matrices (t_review={t_review:.2f}, "
+        f"t_block={t_block:.2f})"
+    )
+    figure.tight_layout()
+    figure.savefig(output_path, dpi=120, bbox_inches="tight")
+    plt.close(figure)
+
+
+def run_final_evaluation(
+    input_path: Path,
+    results_dir: Path,
+    figures_dir: Path,
+    models_dir: Path = config.MODELS_DIR,
+) -> pd.DataFrame:
+    """Score the held-out test split with frozen model and thresholds only."""
+    results_dir = Path(results_dir)
+    figures_dir = Path(figures_dir)
+    models_dir = Path(models_dir)
+    results_dir.mkdir(parents=True, exist_ok=True)
+    figures_dir.mkdir(parents=True, exist_ok=True)
+
+    model_path = models_dir / Path(config.FINAL_MODEL_PATH).name
+    thresholds_path = models_dir / Path(config.DECISION_THRESHOLDS_PATH).name
+    for required_path in (model_path, thresholds_path):
+        if not required_path.exists():
+            raise FileNotFoundError(
+                f"Frozen decision artifact not found: {required_path}. "
+                "Run `python -m src.decision` first."
+            )
+    hyperparameters_path = results_dir / "validation_hyperparameters.csv"
+    metadata_path = results_dir / "validation_metadata.json"
+    for required_path in (hyperparameters_path, metadata_path):
+        if not required_path.exists():
+            raise FileNotFoundError(
+                f"Validation output not found: {required_path}. "
+                "Run `python -m src.train` first."
+            )
+
+    with open(thresholds_path, encoding="utf-8") as handle:
+        frozen = json.load(handle)
+    with open(metadata_path, encoding="utf-8") as handle:
+        validation_metadata = json.load(handle)
+    t_review = float(frozen["t_review"])
+    t_block = float(frozen["t_block"])
+    if t_block <= t_review:
+        raise ValueError("Frozen thresholds must satisfy t_block > t_review")
+    hyperparameters_frame = pd.read_csv(hyperparameters_path)
+
+    raw = load_raw_dataset(Path(input_path))
+    model_frame = pipeline.build_model_frame(raw)
+    train_frame, _validation_frame, test_frame = pipeline.split_model_frame(
+        model_frame, seed=config.SEED
+    )
+    train_features, train_target = pipeline.split_features_target(train_frame)
+    test_features, test_target = pipeline.split_features_target(test_frame)
+    test_y = test_target.to_numpy(dtype=int)
+    test_amounts = test_frame["amount"].to_numpy(dtype=float)
+
+    frozen_pipeline = joblib.load(model_path)
+    chosen_scores = evaluate.positive_class_scores(frozen_pipeline, test_features)
+    chosen_pr_auc = float(
+        evaluate.binary_metrics(
+            test_y, chosen_scores, threshold=config.DEFAULT_THRESHOLD
+        )["pr_auc"]
+    )
+
+    rows: list[dict[str, Any]] = []
+    dummy_pipeline = pipeline.make_model_pipeline(pipeline.make_dummy_estimator())
+    dummy_pipeline.fit(train_features, train_target)
+    dummy_scores = evaluate.positive_class_scores(dummy_pipeline, test_features)
+    rows.append(
+        evaluate.make_result_row(
+            experiment=config.EXPERIMENT_A_NAME,
+            model="DummyClassifier (majority)",
+            imbalance_method="not_applicable",
+            threshold=config.DEFAULT_THRESHOLD,
+            y_true=test_target,
+            scores=dummy_scores,
+        )
+    )
+
+    rule_feature = config.RULE_BASELINE_FEATURE
+    training_median = float(train_frame[rule_feature].astype(float).median())
+    ratio_scores = (
+        test_frame[rule_feature].astype(float).fillna(training_median).to_numpy()
+    )
+    ratio_threshold = float(
+        validation_metadata["rule_baseline"]["threshold_chosen_on_training"]
+    )
+    rows.append(
+        evaluate.make_result_row(
+            experiment=config.EXPERIMENT_A_NAME,
+            model=f"Single ratio rule ({rule_feature})",
+            imbalance_method="not_applicable",
+            threshold=ratio_threshold,
+            y_true=test_target,
+            scores=ratio_scores,
+        )
+    )
+
+    frozen_model_name = str(frozen["model_name"])
+    frozen_imbalance = str(frozen["imbalance_method"])
+    for _, parameter_row in hyperparameters_frame.iterrows():
+        model_name = str(parameter_row["model"])
+        imbalance_label = str(parameter_row["imbalance_method"])
+        class_weight = None if imbalance_label == "none" else imbalance_label
+        if model_name == frozen_model_name and imbalance_label == frozen_imbalance:
+            # Use the frozen artifact for the chosen model configuration.
+            model_scores = chosen_scores
+        else:
+            parameters = decision.clean_hyperparameters(
+                json.loads(str(parameter_row["best_params"]))
+            )
+            estimator = pipeline.make_supervised_estimator(
+                model_name, class_weight
+            )
+            estimator.set_params(**parameters)
+            fitted_pipeline = pipeline.make_model_pipeline(estimator)
+            fitted_pipeline.fit(train_features, train_target)
+            model_scores = evaluate.positive_class_scores(
+                fitted_pipeline, test_features
+            )
+        rows.append(
+            evaluate.make_result_row(
+                experiment=config.EXPERIMENT_A_NAME,
+                model=model_name,
+                imbalance_method=imbalance_label,
+                threshold=config.DEFAULT_THRESHOLD,
+                y_true=test_target,
+                scores=model_scores,
+            )
+        )
+        threshold_key = f"{model_name} ({imbalance_label})"
+        tuned_threshold = float(
+            validation_metadata["tuned_thresholds_on_validation"][threshold_key]
+        )
+        rows.append(
+            evaluate.make_result_row(
+                experiment=config.EXPERIMENT_A_NAME,
+                model=model_name,
+                imbalance_method=imbalance_label,
+                threshold=tuned_threshold,
+                y_true=test_target,
+                scores=model_scores,
+            )
+        )
+
+    isolation_pipeline = pipeline.make_isolation_forest_pipeline()
+    isolation_pipeline.fit(train_features)
+    isolation_scores = evaluate.positive_class_scores(
+        isolation_pipeline, test_features
+    )
+    rows.append(
+        evaluate.make_result_row(
+            experiment=config.EXPERIMENT_A_NAME,
+            model="Isolation Forest",
+            imbalance_method="not_applicable",
+            threshold=config.DEFAULT_THRESHOLD,
+            y_true=test_target,
+            scores=isolation_scores,
+        )
+    )
+    isolation_threshold = float(
+        validation_metadata["tuned_thresholds_on_validation"]["Isolation Forest"]
+    )
+    rows.append(
+        evaluate.make_result_row(
+            experiment=config.EXPERIMENT_A_NAME,
+            model="Isolation Forest",
+            imbalance_method="not_applicable",
+            threshold=isolation_threshold,
+            y_true=test_target,
+            scores=isolation_scores,
+        )
+    )
+
+    test_hits, test_rule_codes = decision.evaluate_rules_frame(test_features)
+    test_rule_counts = decision.count_rule_hits(test_hits)
+    pd.DataFrame(
+        [
+            {
+                "rule_id": rule_id,
+                "action": rules.RULE_DEFINITIONS[rule_id].action,
+                "test_hits": hit_count,
+            }
+            for rule_id, hit_count in test_rule_counts.items()
+        ]
+    ).to_csv(results_dir / "test_rule_hit_counts.csv", index=False)
+    rules_predictions = (test_rule_codes > 0).astype(int)
+    rows.append(
+        evaluate.make_hard_result_row(
+            experiment=config.EXPERIMENT_A_NAME,
+            model="Rules only",
+            imbalance_method="not_applicable",
+            threshold="n/a",
+            y_true=test_target,
+            predictions=rules_predictions,
+            pr_auc=float("nan"),
+        )
+    )
+
+    model_only_codes = decision.model_decision_codes(
+        chosen_scores, t_review, t_block
+    )
+    combined_codes = decision.combine_decision_codes(
+        model_only_codes, test_rule_codes
+    )
+    model_only_predictions = (model_only_codes > 0).astype(int)
+    combined_predictions = (combined_codes > 0).astype(int)
+    combined_threshold_text = (
+        f"review={t_review:.4f}; block={t_block:.4f}"
+    )
+    rows.append(
+        evaluate.make_hard_result_row(
+            experiment=config.EXPERIMENT_A_NAME,
+            model=f"Model + rules ({frozen_model_name}, {frozen_imbalance})",
+            imbalance_method=frozen_imbalance,
+            threshold=combined_threshold_text,
+            y_true=test_target,
+            predictions=combined_predictions,
+            pr_auc=chosen_pr_auc,
+        )
+    )
+
+    results = evaluate.results_frame(rows)
+    results.to_csv(results_dir / "test_results.csv", index=False)
+
+    test_comparison = decision.build_system_comparison(
+        test_y,
+        test_amounts,
+        chosen_scores,
+        test_rule_codes,
+        frozen["model_only_validation_thresholds"],
+        {"t_review": t_review, "t_block": t_block},
+    )
+    test_comparison.to_csv(
+        results_dir / "test_decision_comparison.csv", index=False
+    )
+    plot_test_precision_recall(
+        test_target,
+        chosen_scores,
+        combined_predictions,
+        rules_predictions,
+        chosen_pr_auc,
+        figures_dir / "test_precision_recall_curve.png",
+    )
+    plot_test_confusion_matrices(
+        test_target,
+        model_only_predictions,
+        combined_predictions,
+        t_review,
+        t_block,
+        figures_dir / "test_confusion_matrices.png",
+    )
+    test_metadata = {
+        "phase": "Phase 4 final held-out test evaluation (frozen model + thresholds)",
+        "experiment": config.EXPERIMENT_A_NAME,
+        "seed": config.SEED,
+        "input": path_for_metadata(Path(input_path)),
+        "frozen_artifacts": {
+            "model": path_for_metadata(model_path),
+            "thresholds": path_for_metadata(thresholds_path),
+        },
+        "frozen_decision": {
+            "model_name": frozen_model_name,
+            "imbalance_method": frozen_imbalance,
+            "t_review": t_review,
+            "t_block": t_block,
+        },
+        "split": {
+            "train_rows": int(len(train_frame)),
+            "test_rows": int(len(test_frame)),
+            "test_fraud_rows": int(test_y.sum()),
+        },
+        "test_results_rows": int(len(results)),
+        "test_rule_rows_with_any_hit": int(
+            sum(1 for hits in test_hits if hits)
+        ),
+        "test_rule_hit_counts": test_rule_counts,
+        "chosen_model_test_pr_auc": round(chosen_pr_auc, config.METRIC_DECIMALS),
+        "near_perfect_pr_auc_warning": bool(
+            chosen_pr_auc > config.NEAR_PERFECT_PR_AUC_WARNING
+        ),
+        "pr_auc_note": (
+            "Rules only has no ranking score, so PR-AUC is blank. For Model + "
+            "rules, PR-AUC is the chosen model's threshold-free ranking score; "
+            "precision, recall, F1 and counts use Review/Block as positive."
+        ),
+        "combined_test_cost_pkr": float(
+            test_comparison.loc[
+                test_comparison["system"] == "Model + rules", "total_cost_pkr"
+            ].iloc[0]
+        ),
+    }
+    with open(results_dir / "test_metadata.json", "w", encoding="utf-8") as handle:
+        json.dump(test_metadata, handle, indent=2)
+
+    print(
+        f"Loaded frozen model {path_for_metadata(model_path)} and thresholds "
+        f"t_review={t_review:.2f}, t_block={t_block:.2f}"
+    )
+    print(
+        "Test split (untouched until now): "
+        f"rows={len(test_frame):,}, fraud={int(test_y.sum())}"
+    )
+    display_columns = [
+        "model",
+        "imbalance_method",
+        "threshold",
+        "precision",
+        "recall",
+        "f1",
+        "pr_auc",
+    ]
+    print("Held-out test results:")
+    print(results[display_columns].to_string(index=False))
+    print("Test decision system comparison at frozen thresholds:")
+    print(test_comparison.to_string(index=False))
+    print(
+        "Wrote "
+        f"{results_dir / 'test_results.csv'}, "
+        f"{results_dir / 'test_decision_comparison.csv'}, "
+        f"{results_dir / 'test_metadata.json'}, "
+        f"{results_dir / 'test_rule_hit_counts.csv'}, "
+        f"{figures_dir / 'test_precision_recall_curve.png'}, "
+        f"{figures_dir / 'test_confusion_matrices.png'}"
+    )
+    if test_metadata["near_perfect_pr_auc_warning"]:
+        print(
+            "WARNING: test PR-AUC above 0.98. Investigate leakage or easy data."
+        )
+    return results
+
+
 def main(argv: list[str] | None = None) -> None:
-    """Command-line entry point for the validation study."""
+    """Command-line entry point for validation or final test evaluation."""
     args = parse_args(argv)
-    run_validation_study(args.input, args.results_dir, args.figures_dir)
+    if args.final:
+        run_final_evaluation(
+            args.input, args.results_dir, args.figures_dir, args.models_dir
+        )
+    else:
+        run_validation_study(args.input, args.results_dir, args.figures_dir)
 
 
 if __name__ == "__main__":

@@ -113,3 +113,36 @@ ISOLATION_FOREST_CONTAMINATION = "auto"
 # Display/rounding settings for saved result tables.
 METRIC_DECIMALS = 4
 THRESHOLD_DECIMALS = 6
+
+# ---------------------------------------------------------------------------
+# Business rules, decisions and cost assumptions (Experiment A, Phase 4).
+# ---------------------------------------------------------------------------
+RULE_R01_MIN_TXN_COUNT_10MIN = 5
+RULE_R02_AMOUNT_TO_CUST_AVG_MAX = 3.0
+RULE_R03_NIGHT_AMOUNT_MIN_PKR = 50_000.0
+RULE_R04_AMOUNT_TO_CUST_AVG_MAX = 3.0
+RULE_R06_FAILED_PIN_MIN = 3
+RULE_R07_DISTINCT_SENDERS_MIN = 10
+RULE_R08_ACCOUNT_AGE_DAYS_MAX = 7
+RULE_R08_AMOUNT_MIN_PKR = 20_000.0
+RULE_R09_AMOUNT_TO_BALANCE_MIN = 0.9
+
+# Cost assumptions in PKR (AGENTS.md section 8).
+# Fraud approved costs the transaction amount, which is read from the row.
+COST_FRAUD_REVIEW_PKR = 100.0
+COST_FRAUD_BLOCKED_PKR = 0.0
+COST_LEGIT_APPROVED_PKR = 0.0
+COST_LEGIT_REVIEW_PKR = 100.0
+COST_LEGIT_BLOCKED_PKR = 500.0
+REVIEW_COST_SENSITIVITY_PKR = [50.0, 100.0, 200.0]
+
+# Model selected on validation data (best PR-AUC and best tuned F1 among the
+# supervised models) and threshold grid searched on validation.
+FINAL_MODEL_NAME = "Random Forest"
+FINAL_CLASS_WEIGHT: str | None = None
+DECISION_THRESHOLD_MIN = 0.0
+DECISION_THRESHOLD_MAX = 1.0
+DECISION_THRESHOLD_STEP = 0.01
+FINAL_MODEL_PATH = MODELS_DIR / "random_forest_pipeline.joblib"
+DECISION_THRESHOLDS_PATH = MODELS_DIR / "thresholds.json"
+DECISION_SYSTEMS = ["Approve everything", "Rules only", "Model only", "Model + rules"]

@@ -1,0 +1,10 @@
+rule_id,action,test_hits
+R01,Block,20
+R02,Block,21
+R03,Review,74
+R04,Review,206
+R05,Review,62
+R06,Review,85
+R07,Review,10
+R08,Review,1
+R09,Review,0

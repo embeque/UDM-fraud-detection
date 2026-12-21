@@ -1,0 +1,5 @@
+system,t_review,t_block,total_cost_pkr,precision_flagged,recall_flagged,f1_flagged,approve_count,review_count,block_count,review_rate,block_rate,flagged_rate,fraud_approved,fraud_reviewed,fraud_blocked,legit_approved,legit_reviewed,legit_blocked
+Approve everything,n/a,n/a,3633297.0,0.0,0.0,0.0,6000,0,0,0.0,0.0,0.0,120,0,0,5880,0,0
+Rules only,n/a,n/a,164378.0,0.2644,0.7667,0.3932,5652,307,41,0.0512,0.0068,0.058,28,57,35,5624,250,6
+Model only,0.09,0.64,60397.0,0.4145,0.95,0.5772,5725,207,68,0.0345,0.0113,0.0458,6,52,62,5719,155,6
+Model + rules,0.09,0.64,62817.0,0.2698,0.9667,0.4218,5570,356,74,0.0593,0.0123,0.0717,4,54,62,5566,302,12

@@ -85,6 +85,52 @@ def test_make_result_row_and_frame_columns() -> None:
     assert len(frame) == 1
 
 
+def test_binary_metrics_from_predictions_hard_flags() -> None:
+    """Hard 0/1 decisions give precision, recall, F1 and counts without PR-AUC."""
+    metrics = evaluate.binary_metrics_from_predictions(
+        [1, 1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 0]
+    )
+    assert metrics["tp"] == 2
+    assert metrics["fn"] == 1
+    assert metrics["fp"] == 1
+    assert metrics["tn"] == 2
+    assert np.isclose(metrics["precision"], 2.0 / 3.0)
+    assert np.isclose(metrics["recall"], 2.0 / 3.0)
+    assert np.isclose(metrics["f1"], 2.0 / 3.0)
+    assert "pr_auc" not in metrics
+
+
+def test_make_hard_result_row_rules_only_has_blank_pr_auc() -> None:
+    """Hard-prediction rows keep text thresholds and allow NaN PR-AUC."""
+    row = evaluate.make_hard_result_row(
+        experiment="A",
+        model="Rules only",
+        imbalance_method="not_applicable",
+        threshold="n/a",
+        y_true=[1, 1, 0, 0],
+        predictions=[1, 0, 1, 0],
+    )
+    assert list(row.keys()) == evaluate.METRIC_COLUMNS
+    assert row["threshold"] == "n/a"
+    assert np.isnan(row["pr_auc"])
+    assert row["tp"] == 1
+    assert row["fn"] == 1
+    assert row["fp"] == 1
+    assert row["tn"] == 1
+
+    numeric_row = evaluate.make_hard_result_row(
+        experiment="A",
+        model="Model + rules",
+        imbalance_method="none",
+        threshold=0.25,
+        y_true=[1, 0],
+        predictions=[1, 0],
+        pr_auc=0.87654,
+    )
+    assert numeric_row["threshold"] == 0.25
+    assert numeric_row["pr_auc"] == 0.8765
+
+
 def test_precision_recall_points_returns_curve() -> None:
     """PR curve points are returned as arrays ending at recall zero."""
     precision, recall = evaluate.precision_recall_points(

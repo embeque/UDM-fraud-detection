@@ -1,0 +1,38 @@
+{
+  "phase": "Phase 4 final held-out test evaluation (frozen model + thresholds)",
+  "experiment": "A (synthetic mobile wallet)",
+  "seed": 42,
+  "input": "data/generated/transactions.csv",
+  "frozen_artifacts": {
+    "model": "models/random_forest_pipeline.joblib",
+    "thresholds": "models/thresholds.json"
+  },
+  "frozen_decision": {
+    "model_name": "Random Forest",
+    "imbalance_method": "none",
+    "t_review": 0.09,
+    "t_block": 0.64
+  },
+  "split": {
+    "train_rows": 18000,
+    "test_rows": 6000,
+    "test_fraud_rows": 120
+  },
+  "test_results_rows": 18,
+  "test_rule_rows_with_any_hit": 348,
+  "test_rule_hit_counts": {
+    "R01": 20,
+    "R02": 21,
+    "R03": 74,
+    "R04": 206,
+    "R05": 62,
+    "R06": 85,
+    "R07": 10,
+    "R08": 1,
+    "R09": 0
+  },
+  "chosen_model_test_pr_auc": 0.8142,
+  "near_perfect_pr_auc_warning": false,
+  "pr_auc_note": "Rules only has no ranking score, so PR-AUC is blank. For Model + rules, PR-AUC is the chosen model's threshold-free ranking score; precision, recall, F1 and counts use Review/Block as positive.",
+  "combined_test_cost_pkr": 62817.0
+}

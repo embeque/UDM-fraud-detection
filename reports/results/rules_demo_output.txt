@@ -1,0 +1,25 @@
+Rule boundary checks (base row fires no rule):
+baseline none: hits=none action=Approve
+R01 fires count=5: hits=R01 action=Block
+R01 does not fire count=4: hits=none action=Approve
+R01 not for cash_out: hits=none action=Approve
+R02 fires ratio=3.01 new device: hits=R02,R04 action=Block
+R02 not at ratio=3.0: hits=none action=Approve
+R03 fires night amount=50000: hits=R03 action=Review
+R03 not below 50000: hits=none action=Approve
+R04 fires ratio=3.01: hits=R04 action=Review
+R04 not at ratio=3.0: hits=none action=Approve
+R05 fires new device+receiver: hits=R05 action=Review
+R05 not device only: hits=none action=Approve
+R06 fires failed_pin=3: hits=R06 action=Review
+R06 not failed_pin=2: hits=none action=Approve
+R07 fires senders=10: hits=R07 action=Review
+R07 not senders=9: hits=none action=Approve
+R08 fires age=6.9 amount=20000: hits=R08 action=Review
+R08 not age=7.0: hits=none action=Approve
+R09 fires new receiver ratio=0.9: hits=R09 action=Review
+R09 not ratio=0.89: hits=none action=Approve
+Decision/cost checks:
+model_decision_codes(t_review=0.2,t_block=0.8) on [0.0,0.19,0.2,0.5,0.79,0.8,1.0] = [0, 0, 1, 1, 1, 2, 2]
+merge model [0,2,1,0,1] with rules [1,0,2,0,1] = [1, 2, 2, 0, 1]
+costs for y=[1,1,1,0,0,0], codes=[0,1,2,0,1,2] = [1000.0, 100.0, 0.0, 0.0, 100.0, 500.0]

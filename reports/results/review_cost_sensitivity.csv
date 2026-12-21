@@ -1,0 +1,4 @@
+review_cost_pkr,t_review,t_block,total_cost_pkr,precision_flagged,recall_flagged,f1_flagged,review_count,block_count,review_rate,block_rate,flagged_rate,fraud_approved,fraud_reviewed,fraud_blocked,legit_reviewed,legit_blocked
+50.0,0.02,0.7,31500.0,0.1849,1.0,0.3121,590,59,0.0983,0.0098,0.1082,0,65,55,525,4
+100.0,0.09,0.64,50911.0,0.268,0.9917,0.422,376,68,0.0627,0.0113,0.074,1,56,63,320,5
+200.0,0.09,0.47,87411.0,0.268,0.9917,0.422,333,111,0.0555,0.0185,0.074,1,28,91,305,20
