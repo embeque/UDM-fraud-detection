@@ -1,0 +1,6 @@
+fraud_pattern,rows,median_amount,mean_amount,min_amount,max_amount
+amount_spike,120,13587.0,16561.8,3539,60071
+mule_receiver,120,2111.0,2083.7,804,3490
+new_device_takeover,120,23486.5,29498.1,4242,147085
+night_large_transfer,120,79452.0,80976.8,50794,117797
+velocity_burst,120,2291.5,2354.6,510,4144

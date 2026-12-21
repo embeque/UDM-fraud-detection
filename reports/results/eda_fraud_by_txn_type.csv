@@ -1,0 +1,7 @@
+txn_type,transactions,fraud,fraud_rate_pct
+transfer,9663,565,5.85
+cash_out,5138,35,0.68
+cash_in,4363,0,0.0
+bill_payment,4485,0,0.0
+merchant_payment,4963,0,0.0
+mobile_topup,1388,0,0.0

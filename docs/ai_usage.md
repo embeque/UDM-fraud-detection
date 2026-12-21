@@ -95,6 +95,27 @@ continue
   passed). Generated the full git-ignored dataset and the committed 300-row sample.
 - No external data, citations, results or screenshots were invented.
 
+### 3. Prompt to start Phase 2, 21 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 2 actions taken by the AI
+
+- Wrote `src/features.py` with the 12 engineered features from section 5 of
+  `AGENTS.md`, a custom `TimeFeatureTransformer`, and causal history feature
+  computation.
+- Wrote `tests/test_features.py` and moved the shared generated-data fixture to
+  `tests/conftest.py`.
+- Built and executed `notebooks/fraud_analysis.ipynb` with EDA sections, assertions,
+  seven captioned plots, and saved EDA tables/metrics to `reports/results/`.
+- Ran `pytest -q` (28 tests passed), `ruff check .` (all checks passed) and the
+  notebook execution through `jupyter nbconvert`. No results or screenshots were
+  invented; all numbers come from the generated data and saved output files.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

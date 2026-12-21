@@ -1,0 +1,13 @@
+feature,single_feature_roc_auc
+amount_sum_1h,0.906
+txn_count_10min,0.841
+txn_count_1h,0.837
+amount_to_balance,0.778
+amount_to_cust_avg,0.775
+is_night,0.601
+is_weekend,0.491
+cust_avg_amount_prior,0.47
+day_of_week,0.452
+seconds_since_prev_txn,0.436
+distinct_senders_to_receiver_24h,0.425
+hour,0.42

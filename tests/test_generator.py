@@ -6,17 +6,10 @@ import hashlib
 
 import numpy as np
 import pandas as pd
-import pytest
 from sklearn.metrics import roc_auc_score
 
 from src import config
 from src.generator import RAW_COLUMNS, generate_transactions, write_transactions
-
-
-@pytest.fixture(scope="session")
-def generated() -> pd.DataFrame:
-    """Generate the default Experiment A dataset once for all tests."""
-    return generate_transactions(seed=config.SEED)
 
 
 def _has_transfer_burst(

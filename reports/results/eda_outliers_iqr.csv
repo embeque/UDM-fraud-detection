@@ -1,0 +1,5 @@
+column,lower_bound,upper_bound,outliers,outlier_share_%,fraud_rate_among_outliers_%
+amount,-2573.0,7747.0,2240,7.47,15.45
+balance_before,-120198.88,373354.12,996,3.32,0.9
+account_age_days,-991.62,2993.38,0,0.0,
+failed_pin_attempts,0.0,0.0,3218,10.73,4.88

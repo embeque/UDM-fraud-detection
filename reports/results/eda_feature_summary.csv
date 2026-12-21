@@ -1,0 +1,13 @@
+feature,missing,min,median,max
+hour,0,0.0,14.0,23.0
+day_of_week,0,0.0,3.0,6.0
+is_weekend,0,0.0,0.0,1.0
+is_night,0,0.0,0.0,1.0
+txn_count_10min,0,0.0,0.0,11.0
+txn_count_1h,0,0.0,0.0,11.0
+amount_sum_1h,0,0.0,0.0,147085.0
+seconds_since_prev_txn,500,1.0,76523.0,3773398.0
+cust_avg_amount_prior,2500,428.64,3294.26,32249.14
+amount_to_cust_avg,2500,0.01,0.73,187.45
+amount_to_balance,0,0.0,0.02,1.11
+distinct_senders_to_receiver_24h,0,1.0,3.0,18.0

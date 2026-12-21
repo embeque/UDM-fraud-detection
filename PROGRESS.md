@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 0 | Setup | Done | `pytest -q` passes (4 tests), `ruff check .` passes, first commit made |
 | 1 | Generator | Done | `pytest -q` passes (19 tests), `ruff check .` passes; 30,000 rows, 600 fraud (2.00%), 5 patterns x 120 rows; same seed gives identical CSV bytes |
-| 2 | Features and EDA | Pending | |
+| 2 | Features and EDA | Done | `pytest -q` passes (28 tests), `ruff check .` passes; `nbconvert` executes the notebook with no errors; 7 captioned figures (`reports/figures/`) and 14 result files (`reports/results/`); assertions pass |
 | 3 | Models | Pending | |
 | 4 | Rules, decisions and cost | Pending | |
 | 5 | predict.py | Pending | |
@@ -152,3 +152,117 @@ Key measured facts from the generated data:
 Phase 2: `src/features.py` (the 12 causal engineered features), causality and
 leakage tests, and EDA with 4+ captioned plots, class balance, distributions,
 missing values and outlier checks with `assert` statements.
+
+## Phase 2: Features and EDA
+
+### Done
+- Wrote `src/features.py` with the 12 shared engineered features:
+  - time features: `hour`, `day_of_week`, `is_weekend`, `is_night`;
+  - history features: `txn_count_10min`, `txn_count_1h`, `amount_sum_1h`,
+    `seconds_since_prev_txn`, `cust_avg_amount_prior`, `amount_to_cust_avg`,
+    `amount_to_balance`, `distinct_senders_to_receiver_24h`.
+  - `TimeFeatureTransformer` is a stateless custom scikit-learn transformer for the
+    time features so they can live inside the modelling `Pipeline`.
+  - History features are computed on time-sorted rows using only the current row
+    and earlier rows, never labels or identifiers, and are returned aligned to the
+    original input order.
+  - With fewer than 5 prior transactions, `cust_avg_amount_prior` and
+    `amount_to_cust_avg` are missing.
+- Wrote `tests/test_features.py` (9 tests) covering time feature values, the custom
+  transformer in a `Pipeline`, exact hand-checked window counts/sums/lags, inclusive
+  window boundaries, row-order alignment after shuffling, causality when future rows
+  are appended, label/identifier exclusion, missing-value counts, invariants and the
+  single-feature ROC-AUC screen on generated data.
+- Moved the shared generated-data pytest fixture to `tests/conftest.py`.
+- Created and executed `notebooks/fraud_analysis.ipynb` with the full EDA section
+  (15 code cells, 7 captioned plots, `assert` statements throughout).
+  - Figures saved as PNG in `reports/figures/`.
+  - EDA tables and summary metrics saved in `reports/results/` (14 files) so report
+    numbers are traceable to code output.
+
+### Verified output
+
+```text
+$ .venv/bin/python -m pytest -q
+............................                                             [100%]
+
+$ .venv/bin/ruff check .
+All checks passed!
+
+$ .venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipynb
+[NbConvertApp] Converting notebook notebooks/fraud_analysis.ipynb to notebook
+[NbConvertApp] Writing 372351 bytes to notebooks/fraud_analysis.ipynb
+```
+
+Notebook run check from saved outputs: `errors: []`, `images: 7`, captions
+`Figure 1` to `Figure 7`.
+
+Key measured EDA facts (from `reports/results/eda_summary.json` and tables):
+
+- Rows 30,000; customers 500; fraud 600 (2.00%); imbalance ratio 49:1.
+- Missing values: `city` 287 rows (0.96%), `channel` 319 rows (1.06%); no other
+  missing values. `P(missing | fraud)` = 1.67% city / 1.17% channel;
+  `P(missing | legitimate)` = 0.94% city / 1.06% channel.
+- `amount` range PKR 100 to 147,085, skewness 8.13; medians PKR 2,241.50
+  (legitimate) and PKR 12,170 (fraud).
+- IQR outliers: `amount` 2,240 rows (7.47%, fraud rate 15.45% among them);
+  `balance_before` 996 rows (3.32%); `account_age_days` 0; `failed_pin_attempts`
+  3,218 rows (10.73%).
+- Fraud rate by time: 10.61% at night (00:00-05:59) versus 1.58% daytime; peak
+  15.35% at 01:00. Transfers carry 565 of 600 fraud rows (5.85% fraud rate);
+  cash-out has 35 fraud rows (0.68%).
+- Fraud patterns: 120 rows each; median amounts PKR 13,587 (amount_spike),
+  2,111 (mule_receiver), 23,486.50 (new_device_takeover), 79,452
+  (night_large_transfer), 2,291.50 (velocity_burst).
+- Realism: 225 stealthy fraud rows (37.5% of fraud); 1,179 suspicious legitimate
+  rows (4.01% of legitimate).
+- Single-feature AUC screen: highest engineered feature `amount_sum_1h` 0.906,
+  then `txn_count_10min` 0.841 and `txn_count_1h` 0.837; highest raw feature
+  `txn_type=transfer` 0.816, then `is_new_receiver` 0.784 and `amount` 0.777. All
+  are below the 0.95 warning level.
+
+### Decisions
+- Trailing windows are inclusive: transfers at exactly current time minus 600 s,
+  3,600 s, or 86,400 s are still counted. Ties on the exact same timestamp use input
+  order, which will be documented for `predict.py`.
+- `distinct_senders_to_receiver_24h` counts distinct customers across all
+  transaction types for that receiver in the trailing 24 hours. Rule R07 later adds
+  the `transfer` condition.
+- History features are computed for all rows before splitting (label-free and
+  past-only), as required. The single-feature AUC screen in the EDA notebook uses
+  all generated rows as an initial check; the formal training-split check will be
+  added in the Phase 3 pipeline before fitting models.
+- EDA figures are saved with explicit captions and EDA numbers are written to
+  `reports/results/`, not typed by hand, so the final report can cite them.
+- `TimeFeatureTransformer` output is a small DataFrame and can be placed inside a
+  `Pipeline`/`ColumnTransformer` in Phase 3.
+
+### Problems faced
+- Pandas 4 emitted a deprecation warning for `Series.dt.dayofweek`; changed to
+  `Series.dt.day_of_week`.
+- The first draft of the notebook text guessed that `distinct_senders_to_receiver_24h`
+  was the strongest engineered feature (about 0.71). The real notebook output showed
+  `amount_sum_1h` at 0.906 because large fraud transfers raise the trailing one-hour
+  sum. Corrected the notebook caption and summary to the measured values; the 0.95
+  leakage screen still passes.
+- `ruff check .` also lints notebook cells: it flagged imports after the path setup
+  (`E402`) and one long assertion line (`E501`). Added `# noqa: E402` to the three
+  local imports and split the long assertion into a variable.
+- A shell command wrapper used `status=...`, which is a read-only variable in zsh;
+  reran the command normally. No code change was needed.
+
+### Open issues / waiting on student
+- Roll number 4601 confirmed; GitHub repository link still to be provided later.
+- Instructor approval of PaySim and confirmation of Scenario 1 / Level 2 option A
+  remain student responsibilities.
+- `typst` for the PDF report is still not installed; will ask before installing in
+  Phase 9.
+
+### Next
+Phase 3: preprocessing pipeline (`src/pipeline.py`) with `ColumnTransformer`,
+imputers/encoders/scaler fitted on training data only, stratified 60/20/20 split
+(seed 42), baseline majority classifier and single threshold rule, Logistic
+Regression, Decision Tree, Random Forest and Isolation Forest, imbalance study
+(`class_weight=None` versus `"balanced"`, default 0.5 versus tuned threshold),
+small `StratifiedKFold` hyperparameter search on training data, validation results
+table saved in `reports/results/`, and training-split single-feature AUC check.

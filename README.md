@@ -13,10 +13,11 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phase 0 (setup) and Phase 1 (seeded generator, data dictionary, sample data and
-generator tests) are complete. Later phases will add engineered features and EDA,
-models, business rules, `predict.py`, the PaySim benchmark, the dashboard and the
-report.
+Phase 0 (setup), Phase 1 (seeded generator, data dictionary, sample data and
+generator tests) and Phase 2 (shared causal features, feature tests and the EDA
+notebook with captioned figures and saved results) are complete. Later phases will
+add models, business rules, `predict.py`, the PaySim benchmark, the dashboard and
+the report.
 
 ## Environment
 
@@ -53,6 +54,21 @@ Defaults (seed 42, 500 customers, 30,000 transactions, 2% fraud, 90 days from
 
 The column definitions, fraud patterns and realism checks are in
 `docs/data_dictionary.md`.
+
+## Exploratory data analysis
+
+After generating the dataset, run the notebook top to bottom (it also runs with
+`python -m jupyter nbconvert`):
+
+```bash
+jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipynb
+```
+
+The notebook imports feature logic from `src/features.py`, prints summary tables,
+checks assertions (class balance, missing values, distributions, outliers and a
+single-feature ROC-AUC leakage screen) and saves seven captioned figures to
+`reports/figures/` plus EDA summary tables and `eda_summary.json` to
+`reports/results/`. The committed notebook already contains the executed outputs.
 
 ## Checks
 

@@ -1,0 +1,3 @@
+column,P(missing | fraud) %,P(missing | legitimate) %
+city,1.67,0.94
+channel,1.17,1.06

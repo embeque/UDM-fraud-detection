@@ -1,0 +1,5 @@
+measure,value,requirement
+Stealthy fraud rows,225,-
+Stealthy share of fraud,37.50%,>= 20%
+Suspicious legitimate rows,1179,-
+Suspicious share of legitimate,4.01%,>= 3%
