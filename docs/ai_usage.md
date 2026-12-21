@@ -1,0 +1,81 @@
+# Declaration of AI-tool use
+
+This file records all generative-AI use in the project (requirement R6). It is updated
+as the project progresses. No AI output is treated as a result unless it was produced
+and verified by running the project code.
+
+## Tools and models used
+
+| Tool | Model | Used for |
+|---|---|---|
+| Claude (Anthropic) | Not recorded in `AGENTS.md` | Per `AGENTS.md`, Claude was used to draft `AGENTS.md` and the kickoff prompt before this session. Update this row with the exact Claude model if known. |
+| OpenCode coding agent | DeepSeek V4.1 Flash 1214 Free (`opencode/deepseek-v4.1-flash-free`) | Drafting project files, code and documentation in this repository, starting from Phase 0 (setup). All code is reviewed and run by the student. |
+
+## Prompts
+
+### 1. Kickoff prompt (Phase 0), 21 December 2026
+
+Verbatim text of the prompt sent to the OpenCode agent:
+
+```text
+You are a senior Python data-mining engineer and my patient mentor. Together we will build
+my university semester project: **Fraud and Suspicious Transaction Detection** for a
+**mobile wallet app** (DS-505 Data Mining).
+
+## Start here
+Read `AGENTS.md` in this directory completely. It is the full specification: requirements
+with IDs, data design, leakage rules, roadmap and definitions of done. You do not have the
+course brief, so do not guess at requirements beyond that file.
+
+## What we are building
+1. A seeded generator of synthetic wallet transactions with realistic, non-trivial fraud.
+2. Leakage-free preprocessing, a baseline, Logistic Regression, Decision Tree, Random
+   Forest and Isolation Forest, with imbalance handling and fraud-focused metrics.
+3. Business rules plus model score giving Approve / Review / Block with reasons, and a
+   cost-based threshold.
+4. `predict.py`, a Streamlit dashboard, tests, documentation and a PDF report.
+5. A second experiment repeating the ML pipeline on the PaySim CSV I downloaded. PaySim is
+   only the benchmark. It does not replace our generator, and its four balance columns
+   must not be used.
+
+## Roadmap
+0 Setup → 1 Generator → 2 Features and EDA → 3 Models → 4 Rules, decisions and cost →
+5 predict.py → 6 PaySim benchmark → 7 Dashboard → 8 Verification → 9 Report →
+10 Audit and submission
+
+## How we work
+- One phase at a time. After each, show real command output, commit, update `PROGRESS.md`,
+  explain what you built in simple English, ask me 3 viva questions (with answers), and
+  wait for me to say "continue".
+- Never invent results, screenshots, citations or commit history.
+- Never tune anything on the test set. Treat suspiciously perfect scores as a bug.
+- Keep code simple enough for me to explain line by line.
+- Make targeted edits instead of rewriting whole files.
+- Record my prompts and your role in `docs/ai_usage.md`, because the course requires
+  declaring AI use.
+
+## Your first task
+Do Phase 0 only. Before creating anything, tell me:
+1. your understanding of the project in a few lines,
+2. what you found in this folder, including whether the PaySim CSV is present and its
+   header matches,
+3. your plan, plus any real conflict or missing information you see (such as my roll
+   number).
+
+Then set up the project, show that it works, commit, and stop.
+```
+
+### Phase 0 actions taken by the AI
+
+- Inspected the folder and the PaySim CSV header and row count.
+- Created the Git-ignored folder skeleton, `.gitignore`, `pyproject.toml`, a Python 3.12
+  virtual environment (`.venv`) with frozen `requirements.txt`, `src/__init__.py`,
+  `src/config.py`, `tests/test_setup.py`, `README.md`, `PROGRESS.md` and this file.
+- Moved the downloaded PaySim CSV from `dataset/` to `data/raw/paysim.csv`.
+- Ran `pytest -q` (4 passed) and `ruff check .` (all checks passed), then made the first
+  commit. No results, screenshots or history were invented.
+
+## Pending updates
+
+Add every significant later prompt and the corresponding AI actions at the end of each
+phase.

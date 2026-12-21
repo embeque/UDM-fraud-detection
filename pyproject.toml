@@ -1,0 +1,26 @@
+[project]
+name = "ds-505-fraud-detection"
+version = "0.1.0"
+description = "DS-505 Data Mining project: fraud and suspicious transaction detection for a mobile wallet app"
+requires-python = ">=3.12"
+dependencies = [
+    "joblib",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "seaborn",
+    "streamlit",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "D"]
+ignore = ["D203", "D213"]
