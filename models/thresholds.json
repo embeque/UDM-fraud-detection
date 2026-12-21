@@ -11,6 +11,17 @@
   },
   "hyperparameters_source": "reports/results/validation_hyperparameters.csv",
   "model_artifact": "models/random_forest_pipeline.joblib",
+  "history_snapshot_artifact": "models/history_snapshot.csv",
+  "history_snapshot_columns": [
+    "transaction_id",
+    "timestamp",
+    "customer_id",
+    "receiver_id",
+    "txn_type",
+    "amount",
+    "balance_before"
+  ],
+  "history_snapshot_rows": 30000,
   "t_review": 0.09,
   "t_block": 0.64,
   "model_only_validation_thresholds": {

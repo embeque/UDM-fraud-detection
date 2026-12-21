@@ -4,16 +4,17 @@ Run on 21 December 2026 in the project virtual environment. Full suite output:
 
 ```text
 $ .venv/bin/python -m pytest -v --tb=short
-collected 73 items
-tests/test_decision.py ...........                                       [ 15%]
-tests/test_evaluate.py ........                                          [ 26%]
-tests/test_features.py .........                                         [ 38%]
-tests/test_generator.py ...............                                  [ 58%]
-tests/test_pipeline.py ........                                          [ 69%]
-tests/test_rules.py ..............                                       [ 89%]
-tests/test_setup.py ....                                                 [ 94%]
+collected 83 items
+tests/test_decision.py ...........                                       [ 13%]
+tests/test_evaluate.py ........                                          [ 22%]
+tests/test_features.py .........                                         [ 33%]
+tests/test_generator.py ...............                                  [ 51%]
+tests/test_pipeline.py ........                                          [ 61%]
+tests/test_predict.py ..........                                         [ 73%]
+tests/test_rules.py ..............                                       [ 90%]
+tests/test_setup.py ....                                                 [ 95%]
 tests/test_train.py ....                                                 [100%]
-============================= 73 passed in 39.78s ==============================
+============================= 83 passed in 48.13s =============================
 ```
 
 Rule boundary outputs below are real output from
@@ -56,6 +57,13 @@ decision functions on fixed inputs). Test names refer to `tests/` files.
 | T32 | Hard-prediction result rows (`test_binary_metrics_from_predictions_hard_flags`, `test_make_hard_result_row_rules_only_has_blank_pr_auc`) | hard 0/1 flags | precision/recall/F1/counts; rules-only PR-AUC blank | passed; NaN PR-AUC for rules only; numeric PR-AUC allowed | PASS |
 | T33 | Error paths (`test_load_raw_dataset_fails_clearly_for_missing_file`, `test_decision_cost_validation_errors`, `test_model_decision_codes_threshold_boundaries`) | missing file, mismatched lengths, bad code 3, equal thresholds | clear exception | `FileNotFoundError` / `ValueError` messages verified | PASS |
 | T34 | Final held-out test evaluation (`python -m src.train --final`) | frozen Random Forest + thresholds | 18-row `test_results.csv` written; no tuning | wrote `test_results.csv`, `test_decision_comparison.csv`, `test_precision_recall_curve.png`, `test_confusion_matrices.png`; run after freeze | PASS |
+| T35 | Saved history snapshot (`test_saved_history_snapshot_is_label_free_and_matches_generated`, `test_build_history_snapshot_drops_labels_and_other_identifiers`) | generated dataset with labels; saved `models/history_snapshot.csv` | snapshot has only history columns, no labels, matches generated history | 30,000 rows, columns `transaction_id,timestamp,customer_id,receiver_id,txn_type,amount,balance_before`; no `is_fraud`/`fraud_pattern`/`device_id`; IDs unique; values match generated history; `thresholds.json` records snapshot path/columns/rows | PASS |
+| T36 | Prediction features equal training features (`test_prediction_features_match_training_features_for_same_rows`) | 45 rows in shuffled order from generated data + saved snapshot | all model input features, rounded scores and decisions equal training computation | all feature columns matched (including NaN-equal history); scores matched to 6 decimals; decisions matched combined model+rule codes | PASS |
+| T37 | Snapshot merge and idempotent replacement (`test_build_prediction_features_merges_history_and_replaces_own_snapshot_row`) | handcrafted snapshot T1 + new T2 five minutes later; re-score T1 | new transfer sees prior T1 (count 2, sum 1,500, lag 300 s); re-scored T1 not double counted (count 1, sum 1,000) | `txn_count_10min` 2 / 1, `amount_sum_1h` 1,500 / 1,000, `seconds_since_prev_txn` 300 / NaN, distinct senders 1 | PASS |
+| T38 | Cold start (`test_cold_start_new_customer_and_receiver_features_and_reason`) | new transaction `TXN_NEW_0001` for new `C9999`/`W9999` after snapshot window | finite score, valid decision/reason; history starts empty except current row; prior average missing | counts 1/1, `amount_sum_1h` 1,000, lag/prior average NaN, `amount_to_balance` 0.2, distinct senders 1; score 0.01, Approve, rules `none`, reason `Model score 0.010000: Approve (t_review=0.09, t_block=0.64). Rules fired: none. Final decision: Approve.` | PASS |
+| T39 | Decision reasons and escalation (`test_build_decision_reason_covers_approve_block_and_escalation`) | scores 0.01/0.05+[R04,R06]/0.9 with actions | reason lists score, thresholds, every fired rule ID/text and final decision; notes rule escalation | Approve reason includes score/thresholds/`Rules fired: none`/final Approve; escalation includes R04 and R06 plain-English text and `Final decision: Review (rules escalated model decision).`; Block reason includes `Block` | PASS |
+| T40 | `predict.py` CLI end to end (`test_predict_cli_end_to_end_preserves_input_order`) | shuffled 300-row `data/sample/new_transactions.csv` | output columns exact, input order kept, decisions valid, every row has reason | exited 0; 300 rows, columns exact, order matched shuffled input; 269 Approve, 24 Review, 7 Block; 25 rows with rules; all 300 reasons include model score, rules text and final decision; matches direct `predict_dataframe` | PASS |
+| T41 | Input validation and bad input (`test_prediction_input_validation_errors`, `test_cli_fails_clearly_for_bad_input_and_missing_files`, `test_history_snapshot_rejects_labels_and_bad_thresholds`) | missing column, label column, unexpected column, bad timestamp/amount/bool/type, duplicate ID, empty frame, negative amount, missing files, label snapshot, bad thresholds | clear rejection; optional missing `city`/`channel` allowed | all invalid cases raised `PredictionInputError` with clear messages; CLI printed `Error: Prediction input is missing required columns: amount` and exited 1; missing city/channel validated; missing files and labels/invalid thresholds rejected | PASS |
 
 ## Repeated real commands behind the table
 
@@ -67,6 +75,7 @@ $ .venv/bin/python -m src.decision
 Frozen Random Forest (none) with parameters {'max_depth': None, 'n_estimators': 100}
 Chosen model + rules thresholds: t_review=0.09, t_block=0.64
 Wrote .../models/random_forest_pipeline.joblib, .../models/thresholds.json,
+.../models/history_snapshot.csv,
 .../reports/results/validation_decision_comparison.csv,
 .../reports/results/review_cost_sensitivity.csv,
 .../reports/results/validation_rule_hit_counts.csv,
@@ -81,6 +90,29 @@ Wrote .../reports/results/test_results.csv,
 .../reports/results/test_rule_hit_counts.csv,
 .../reports/figures/test_precision_recall_curve.png,
 .../reports/figures/test_confusion_matrices.png
+
+$ .venv/bin/python -m src.predict --input data/sample/new_transactions.csv --output decisions.csv
+Scored 300 transactions from data/sample/new_transactions.csv
+Decisions: Approve=269, Review=24, Block=7
+Rows with at least one fired rule: 25
+Wrote decisions.csv (300 rows, columns: transaction_id, fraud_score, decision, rules_fired, reason)
+```
+
+Actual sample rows from the generated `decisions.csv` (same run):
+
+```text
+TXN000218: fraud_score=0.00, decision=Approve, rules_fired=none
+  Model score 0.000000: Approve (t_review=0.09, t_block=0.64). Rules fired: none. Final decision: Approve.
+TXN002267: fraud_score=0.08, decision=Review, rules_fired=R03,R04
+  Model score 0.080000: Approve (t_review=0.09, t_block=0.64). Rules fired: R03: Night-time transfer of PKR 50,000 or more. [Review]; R04: Amount is more than three times the customer's usual transaction. [Review]. Final decision: Review (rules escalated model decision).
+```
+
+Bad input CLI output (actual):
+
+```text
+$ .venv/bin/python -m src.predict --input bad.csv --output out.csv
+Error: Prediction input is missing required columns: amount
+exit=1
 ```
 
 Full `rules_demo_output.txt` boundary lines are saved at

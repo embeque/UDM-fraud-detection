@@ -668,6 +668,7 @@ def freeze_decision_system(
     hyperparameters = clean_hyperparameters(raw_parameters)
 
     raw = load_raw_dataset(Path(input_path))
+    history_snapshot = pipeline.build_history_snapshot(raw)
     model_frame = pipeline.build_model_frame(raw)
     train_frame, validation_frame, _test_frame = pipeline.split_model_frame(
         model_frame, seed=config.SEED
@@ -739,7 +740,9 @@ def freeze_decision_system(
     t_block = float(combined_result["t_block"])
     model_path = models_dir / Path(config.FINAL_MODEL_PATH).name
     thresholds_path = models_dir / Path(config.DECISION_THRESHOLDS_PATH).name
+    history_snapshot_path = models_dir / Path(config.HISTORY_SNAPSHOT_PATH).name
     joblib.dump(final_pipeline, model_path)
+    history_snapshot.to_csv(history_snapshot_path, index=False)
 
     frozen = {
         "phase": "Phase 4 frozen decision system (before test evaluation)",
@@ -751,6 +754,9 @@ def freeze_decision_system(
         "hyperparameters": hyperparameters,
         "hyperparameters_source": _relative_path(hyperparameters_path),
         "model_artifact": _relative_path(model_path),
+        "history_snapshot_artifact": _relative_path(history_snapshot_path),
+        "history_snapshot_columns": list(pipeline.HISTORY_SNAPSHOT_COLUMNS),
+        "history_snapshot_rows": int(len(history_snapshot)),
         "t_review": t_review,
         "t_block": t_block,
         "model_only_validation_thresholds": {
@@ -821,7 +827,7 @@ def freeze_decision_system(
     print(sensitivity.to_string(index=False))
     print(
         "Wrote "
-        f"{model_path}, {thresholds_path}, "
+        f"{model_path}, {thresholds_path}, {history_snapshot_path}, "
         f"{results_dir / 'validation_decision_comparison.csv'}, "
         f"{results_dir / 'review_cost_sensitivity.csv'}, "
         f"{results_dir / 'validation_rule_hit_counts.csv'}, "
@@ -833,6 +839,7 @@ def freeze_decision_system(
         "sensitivity": sensitivity,
         "model_path": model_path,
         "thresholds_path": thresholds_path,
+        "history_snapshot_path": history_snapshot_path,
     }
 
 

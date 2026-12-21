@@ -196,6 +196,38 @@ compact the session data on each continue so you will not skip the during the se
   declaration. All numbers come from code-produced files; no results or
   screenshots were invented.
 
+### 6. Prompt to start Phase 5, 21 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 5 actions taken by the AI
+
+- Added Phase 5 config values (`HISTORY_SNAPSHOT_PATH`, `LABEL_COLUMNS`,
+  `PREDICTION_OUTPUT_COLUMNS`, `PREDICTION_SCORE_DECIMALS`) and shared helpers
+  in `src/pipeline.py` for preparing model frames, prediction feature matrices
+  and the label-free history snapshot.
+- Updated `src/decision.py` to save `models/history_snapshot.csv` alongside the
+  frozen model and thresholds and record snapshot metadata in
+  `models/thresholds.json`; re-ran `python -m src.decision` (same model and
+  thresholds) and `python -m src.train --final` (identical test result files).
+- Wrote `src/predict.py` with strict input validation, snapshot merge and
+  idempotent replacement, shared causal feature computation, rule/model
+  decision combination, plain-English reasons for every row, CLI
+  `python -m src.predict --input ... --output ...`, and reusable
+  `score_transactions` / `predict_dataframe` helpers for the future dashboard.
+- Created `data/sample/new_transactions.csv` from the committed sample without
+  labels and updated its README.
+- Added `tests/test_predict.py` (10 tests); fixed the optional missing
+  `city`/`channel` validation bug and the pandas mixed-timestamp warning found
+  by real runs.
+- Updated `README.md`, `docs/test_table.md`, `PROGRESS.md` (compact current
+  state and Phase 5 section) and this declaration. All outputs and numbers come
+  from real command runs; no screenshots or results were invented.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

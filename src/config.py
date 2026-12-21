@@ -146,3 +146,17 @@ DECISION_THRESHOLD_STEP = 0.01
 FINAL_MODEL_PATH = MODELS_DIR / "random_forest_pipeline.joblib"
 DECISION_THRESHOLDS_PATH = MODELS_DIR / "thresholds.json"
 DECISION_SYSTEMS = ["Approve everything", "Rules only", "Model only", "Model + rules"]
+
+# ---------------------------------------------------------------------------
+# Prediction and saved history snapshot (Experiment A, Phase 5).
+# ---------------------------------------------------------------------------
+HISTORY_SNAPSHOT_PATH = MODELS_DIR / "history_snapshot.csv"
+LABEL_COLUMNS = ["is_fraud", "fraud_pattern"]
+PREDICTION_OUTPUT_COLUMNS = [
+    "transaction_id",
+    "fraud_score",
+    "decision",
+    "rules_fired",
+    "reason",
+]
+PREDICTION_SCORE_DECIMALS = 6

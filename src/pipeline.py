@@ -16,10 +16,16 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from src import config
-from src.features import HISTORY_FEATURES, TimeFeatureTransformer, compute_history_features
+from src.features import (
+    HISTORY_FEATURES,
+    HISTORY_REQUIRED_COLUMNS,
+    TimeFeatureTransformer,
+    compute_history_features,
+)
 
 TARGET_COLUMN = "is_fraud"
 TIMESTAMP_COLUMN = "timestamp"
+HISTORY_SNAPSHOT_COLUMNS = ["transaction_id"] + HISTORY_REQUIRED_COLUMNS
 
 NUMERIC_RAW_COLUMNS = [
     "amount",
@@ -59,6 +65,35 @@ FORBIDDEN_MODEL_COLUMNS = {
 }
 
 
+def prepare_model_frame(
+    raw_df: pd.DataFrame, history_features: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """Attach history features and cast raw columns for the model pipeline.
+
+    When ``history_features`` is given it must have one row per raw row in the
+    same order. The helper is shared by training (features computed on the
+    full sorted data before splitting) and scoring (features computed from a
+    merged history snapshot plus new rows).
+    """
+    if history_features is None:
+        history_features = compute_history_features(raw_df)
+    if len(history_features) != len(raw_df):
+        raise ValueError(
+            "history_features must have the same number of rows as raw_df"
+        )
+    frame = raw_df.copy()
+    for column in HISTORY_FEATURES:
+        frame[column] = history_features[column].to_numpy()
+
+    # Booleans become numeric flags for the scaling pipeline; categories stay
+    # object dtype so the imputer and one-hot encoder can handle missing values.
+    for column in ("is_new_device", "is_new_receiver"):
+        frame[column] = frame[column].astype(float)
+    for column in CATEGORICAL_COLUMNS:
+        frame[column] = frame[column].astype(object)
+    return frame
+
+
 def build_model_frame(raw_df: pd.DataFrame) -> pd.DataFrame:
     """Add causal history features and prepare the modelling frame.
 
@@ -68,19 +103,33 @@ def build_model_frame(raw_df: pd.DataFrame) -> pd.DataFrame:
     missing = [column for column in REQUIRED_RAW_COLUMNS if column not in raw_df.columns]
     if missing:
         raise ValueError("Missing required columns: " + ", ".join(missing))
+    return prepare_model_frame(raw_df)
 
-    frame = raw_df.copy()
-    history = compute_history_features(frame)
-    for column in HISTORY_FEATURES:
-        frame[column] = history[column]
 
-    # Booleans become numeric flags for the scaling pipeline; categories stay
-    # object dtype so the imputer and one-hot encoder can handle missing values.
-    for column in ("is_new_device", "is_new_receiver"):
-        frame[column] = frame[column].astype(float)
-    for column in CATEGORICAL_COLUMNS:
-        frame[column] = frame[column].astype(object)
-    return frame
+def build_prediction_feature_matrix(
+    raw_df: pd.DataFrame, history_features: pd.DataFrame
+) -> pd.DataFrame:
+    """Return the model input matrix for validated prediction rows."""
+    prepared = prepare_model_frame(raw_df, history_features)
+    return prepared[MODEL_INPUT_COLUMNS].copy()
+
+
+def build_history_snapshot(raw_df: pd.DataFrame) -> pd.DataFrame:
+    """Return the label-free past rows needed for causal history features.
+
+    Only the transaction identifier and the six columns required to compute
+    history features are kept. Labels and other identifiers are dropped.
+    """
+    missing = [
+        column for column in HISTORY_SNAPSHOT_COLUMNS if column not in raw_df.columns
+    ]
+    if missing:
+        raise ValueError(
+            "Cannot build history snapshot; missing columns: " + ", ".join(missing)
+        )
+    snapshot = raw_df[HISTORY_SNAPSHOT_COLUMNS].copy()
+    snapshot["timestamp"] = pd.to_datetime(snapshot["timestamp"])
+    return snapshot.reset_index(drop=True)
 
 
 def split_features_target(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:

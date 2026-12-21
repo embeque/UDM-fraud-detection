@@ -13,7 +13,7 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phases 0-4 are complete:
+Phases 0-5 are complete:
 
 - **Phase 0:** project setup, Python 3.12 environment and frozen requirements.
 - **Phase 1:** seeded synthetic generator, data dictionary, sample data and tests.
@@ -24,9 +24,10 @@ Phases 0-4 are complete:
 - **Phase 4:** business rules R01-R09, cost-based decision thresholds searched on
   validation, frozen Random Forest model and thresholds, and one held-out test
   evaluation with comparison table and plots.
+- **Phase 5:** `src/predict.py` CLI and shared scoring function, input validation,
+  label-free history snapshot saved with the model, cold-start handling and tests.
 
-Later phases will add `predict.py`, the PaySim benchmark, the dashboard and the
-report.
+Later phases will add the PaySim benchmark, the dashboard and the report.
 
 ## Environment
 
@@ -59,7 +60,9 @@ Defaults (seed 42, 500 customers, 30,000 transactions, 2% fraud, 90 days from
 
 - `data/generated/transactions.csv` (full dataset, git-ignored),
 - `data/sample/transactions_sample.csv` (300-row committed sample, random sample
-  with seed 42, sorted chronologically).
+  with seed 42, sorted chronologically),
+- `data/sample/new_transactions.csv` (the same 300 rows without the label
+  columns, used to demonstrate `predict.py`).
 
 The column definitions, fraud patterns and realism checks are in
 `docs/data_dictionary.md`.
@@ -148,6 +151,47 @@ Outputs:
 - `reports/figures/validation_cost_vs_threshold.png`,
   `test_precision_recall_curve.png`, `test_confusion_matrices.png`.
 
+## Score new transactions (`predict.py`, Phase 5)
+
+After freezing the model with `python -m src.decision`, score a CSV of new raw
+transactions (without `is_fraud` or `fraud_pattern`):
+
+```bash
+python -m src.predict --input data/sample/new_transactions.csv --output decisions.csv
+```
+
+What it does:
+
+- Validates the input schema and types and fails with a clear `Error:` message for
+  missing/unexpected columns, label columns, duplicate `transaction_id`, bad
+  timestamps, non-numeric amounts/counts, non-boolean flags or unknown category
+  values. Missing `city`/`channel` are allowed because the training data has them.
+- Loads the frozen model (`models/random_forest_pipeline.joblib`), frozen
+  thresholds (`models/thresholds.json`, `t_review=0.09`, `t_block=0.64`) and the
+  label-free history snapshot saved with the model
+  (`models/history_snapshot.csv`: `transaction_id`, `timestamp`, `customer_id`,
+  `receiver_id`, `txn_type`, `amount`, `balance_before` only; no labels).
+- Merges the snapshot with the new rows in timestamp order, computes the same
+  causal history features in `src/features.py` and `src/pipeline.py`, applies the
+  shared rules in `src/rules.py` and combines model and rule decisions in
+  `src/decision.py`. If an input `transaction_id` already exists in the snapshot
+  (for example when re-scoring known rows), its snapshot row is replaced in place
+  so history is not double-counted.
+- Cold start: a new customer or receiver with no prior snapshot rows still gets a
+  valid score and decision. Trailing counts start from zero/current row, missing
+  prior-average features are imputed by the model pipeline, and rules that need
+  them do not fire.
+- Writes `transaction_id, fraud_score, decision, rules_fired, reason` in the
+  original input order. Every row, including Approved rows, has a plain-English
+  reason giving the model score against both thresholds and every fired rule ID
+  with its text and action.
+- The reusable function `src.predict.predict_dataframe` (and `score_transactions`)
+  is the single scoring path that the Phase 7 dashboard will call, so feature,
+  rule and decision logic is never duplicated.
+
+The 300-row demo input `data/sample/new_transactions.csv` produces 269 Approve,
+24 Review and 7 Block decisions, with 25 rows firing at least one rule.
+
 ## Checks
 
 ```bash
@@ -157,5 +201,4 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipy
 ```
 
 The committed notebook contains executed EDA and Phase 3/4 sections (0 errors).
-Run instructions for `predict.py` and the dashboard will be added as those
-components are built.
+Run instructions for the dashboard will be added when it is built.
