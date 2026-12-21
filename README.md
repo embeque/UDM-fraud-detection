@@ -3,7 +3,7 @@
 Individual Data Mining project (DS-505, MNS University of Agriculture, Multan).
 
 - **Student:** Embeque
-- **Roll number:** 4601 (to be confirmed)
+- **Roll number:** 4601 (confirmed by the student)
 - **Scenario:** No. 1, Mobile wallet app
 - **Level 2 option:** A, Streamlit dashboard
 
@@ -13,8 +13,10 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phase 0 (setup) is complete. Later phases will add the generator, EDA, models, business
-rules, `predict.py`, the PaySim benchmark, the dashboard, tests and the report.
+Phase 0 (setup) and Phase 1 (seeded generator, data dictionary, sample data and
+generator tests) are complete. Later phases will add engineered features and EDA,
+models, business rules, `predict.py`, the PaySim benchmark, the dashboard and the
+report.
 
 ## Environment
 
@@ -36,6 +38,22 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+## Generate the synthetic dataset (Experiment A)
+
+```bash
+python -m src.generator
+```
+
+Defaults (seed 42, 500 customers, 30,000 transactions, 2% fraud, 90 days from
+2026-01-01, PKR) are in `src/config.py`. This writes:
+
+- `data/generated/transactions.csv` (full dataset, git-ignored),
+- `data/sample/transactions_sample.csv` (300-row committed sample, random sample
+  with seed 42, sorted chronologically).
+
+The column definitions, fraud patterns and realism checks are in
+`docs/data_dictionary.md`.
+
 ## Checks
 
 ```bash
@@ -43,5 +61,5 @@ pytest -q
 ruff check .
 ```
 
-Run instructions for the generator, training, prediction and dashboard will be added
-as those components are built.
+Run instructions for training, prediction and the dashboard will be added as those
+components are built.

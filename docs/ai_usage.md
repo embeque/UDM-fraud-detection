@@ -75,6 +75,26 @@ Then set up the project, show that it works, commit, and stop.
 - Ran `pytest -q` (4 passed) and `ruff check .` (all checks passed), then made the first
   commit. No results, screenshots or history were invented.
 
+### 2. Prompt confirming roll number and starting Phase 1, 21 December 2026
+
+Verbatim text of the prompt:
+
+```text
+yes this is my roll no 
+continue
+```
+
+### Phase 1 actions taken by the AI
+
+- Added Experiment A defaults and categorical values to `src/config.py`.
+- Wrote `src/generator.py` (seeded generator with five fraud patterns, suspicious
+  legitimate activity, warm-up history, missing values and consistent balances).
+- Wrote `docs/data_dictionary.md`, `data/sample/README.md`, updated `README.md`, and
+  wrote `tests/test_generator.py`.
+- Ran the generator, `pytest -q` (19 tests passed) and `ruff check .` (all checks
+  passed). Generated the full git-ignored dataset and the committed 300-row sample.
+- No external data, citations, results or screenshots were invented.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

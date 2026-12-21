@@ -20,4 +20,51 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 DOCS_DIR = PROJECT_ROOT / "docs"
 NOTEBOOKS_DIR = PROJECT_ROOT / "notebooks"
 
+# Experiment A data-generation defaults (AGENTS.md section 4).
 SEED = 42
+N_CUSTOMERS = 500
+N_TRANSACTIONS = 30_000
+TARGET_FRAUD_RATE = 0.02
+SIMULATION_START_DATE = "2026-01-01"
+SIMULATION_DAYS = 90
+CURRENCY = "PKR"
+SAMPLE_SIZE = 300
+
+# Raw categorical values.
+TXN_TYPES = [
+    "transfer",
+    "cash_out",
+    "cash_in",
+    "bill_payment",
+    "merchant_payment",
+    "mobile_topup",
+]
+CHANNELS = ["app", "ussd", "agent"]
+KYC_LEVELS = ["basic", "verified"]
+CITIES = [
+    "Karachi",
+    "Lahore",
+    "Islamabad",
+    "Rawalpindi",
+    "Faisalabad",
+    "Multan",
+    "Peshawar",
+    "Quetta",
+    "Hyderabad",
+    "Gujranwala",
+    "Sialkot",
+    "Bahawalpur",
+]
+
+# Fraud pattern names used in the label metadata column.
+FRAUD_PATTERNS = [
+    "velocity_burst",
+    "new_device_takeover",
+    "night_large_transfer",
+    "mule_receiver",
+    "amount_spike",
+]
+LEGIT_PATTERN = "none"
+
+# Operational definition of a "modest" amount for stealthy fraud (PKR).
+STEALTH_AMOUNT_LIMIT_PKR = 5_000
