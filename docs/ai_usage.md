@@ -338,6 +338,36 @@ continue
   --tb=short` -> 106 passed in 62.03s; headless Streamlit health `ok`, HTTP 200.
   Screenshots remain student placeholders and were not fabricated.
 
+### 10. Prompt to start Phase 8, 30 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 8 actions taken by the AI
+
+- Re-read `AGENTS.md` and `PROGRESS.md`; checked `.gitignore`, pinned
+  `requirements.txt`, README environment section and test table.
+- Recorded SHA-256 hashes for the 59 committed/ignored model, result, figure and
+  sample files before verification.
+- Created a fresh Python 3.12.16 environment with `uv` outside the project and
+  installed `requirements.txt` (127 packages), then re-ran every AGENTS section
+  10 command: generator, train, decision, train --final, predict (valid input
+  and missing file), full PaySim benchmark, headless Streamlit server (health
+  `ok`, HTTP 200), `ruff check .`, `pytest -v --tb=short` (106 passed in 68.76s)
+  and notebook execution (62 cells, 0 errors, 14 images).
+- Verified 0 differences in the 59 saved artifact hashes after the runs, and
+  confirmed the notebook diff was execution-timestamp only before restoring the
+  committed notebook.
+- Updated `README.md` (Phase 8 status and verification note),
+  `docs/test_table.md` (row T65 plus clean-environment verification section
+  with real outputs), `PROGRESS.md` (Phase 8 section, compact state) and this
+  declaration.
+- Started a separate plain `python3.12 -m venv` + `pip` trial but stopped it
+  after repeated network download interruptions; did not claim it passed.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

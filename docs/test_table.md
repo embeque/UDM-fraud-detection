@@ -90,6 +90,7 @@ decision functions on fixed inputs). Test names refer to `tests/` files.
 | T62 | Dashboard upload without labels (`test_dashboard_app_upload_without_labels_omits_actual_fraud`) | `AppTest` upload `new_transactions.csv` bytes | scored metrics, 2 charts, no actual-fraud metric | metrics 300/269/24/7, no Actual fraud rows metric; 2 Vega-Lite charts; no errors | PASS |
 | T63 | Dashboard bad input (`test_dashboard_app_bad_upload_shows_friendly_error`) | `AppTest` upload CSV missing columns and CSV with bad is_fraud value `maybe` | friendly error, no crash | no exceptions; error `Could not score the uploaded CSV: Prediction input is missing required columns: ...`; second error names `Column 'is_fraud' row 1 must be True/False` | PASS |
 | T64 | Saved dashboard demo results (`test_saved_dashboard_demo_results_match_helpers`) | `reports/results/dashboard_demo.json` vs live dashboard helpers | saved summary matches helper output and single-transaction records | upload 300, 269/24/7, 25 rule rows, 31 flagged, 9 actual fraud; hour and category stated sums match; default Approve 0.01 reason matched; suspicious Block 0.86 `R05,R06,R08` | PASS |
+| T65 | Clean-environment verification (Phase 8) | fresh `uv venv --python 3.12` outside repo + `uv pip install -r requirements.txt`; all AGENTS section 10 commands | clean install completes; every command succeeds; saved outputs reproducible | 127 packages installed (Python 3.12.16, pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, streamlit 1.68.0, matplotlib 3.11.2); generator/train/decision/final/predict/benchmark/streamlit succeeded; 106 tests passed in 68.76s; ruff passed; notebook 62 cells 0 errors 14 images; 59 artifact SHA-256 hashes unchanged | PASS |
 
 ## Repeated real commands behind the table
 
@@ -183,6 +184,98 @@ http status: 200
 Dashboard upload and single-entry behaviour is covered headlessly by the
 Streamlit `AppTest` tests T60-T63; `reports/results/dashboard_demo.json` holds
 the real demo results checked by T64.
+
+## Clean-environment verification (Phase 8)
+
+Run on 30 December 2026 from a fresh environment outside the repository. Real
+outputs (trimmed only where a long table repeats figures already shown above):
+
+```text
+$ uv venv --python 3.12 /tmp/opencode/ds505_verify_venv
+Using CPython 3.12.16
+Creating virtual environment at: /tmp/opencode/ds505_verify_venv
+
+$ uv pip install --python /tmp/opencode/ds505_verify_venv/bin/python -r requirements.txt
+Resolved 127 packages in 2m 57s
+Installed 127 packages in 923ms
+Python 3.12.16
+pandas 3.1.2
+numpy 2.5.5
+scikit-learn 1.10.0
+streamlit 1.68.0
+matplotlib 3.11.2
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.generator
+Wrote 30,000 transactions (600 fraud, 2.00%) to .../data/generated/transactions.csv
+Wrote sample of 300 rows to .../data/sample/transactions_sample.csv
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.train
+Loaded 30,000 raw rows from data/generated/transactions.csv
+Split (stratified, seed 42): train=18,000, validation=6,000, test=6,000 (test held out)
+Training single-feature AUC screen: max 0.9043 (amount_sum_1h), below 0.95
+Single ratio rule threshold chosen on training: 0.321796
+Wrote .../validation_results.csv (16 rows), validation_hyperparameters.csv,
+training_feature_auc_screen.csv, validation_metadata.json,
+validation_precision_recall_curves.png
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.decision
+Frozen Random Forest (none) with parameters {'max_depth': None, 'n_estimators': 100}
+Chosen model + rules thresholds: t_review=0.09, t_block=0.64
+... model + rules validation cost 50,911.0; sensitivity costs 31,500 / 50,911 / 87,411
+Wrote .../models/random_forest_pipeline.joblib, thresholds.json, history_snapshot.csv,
+validation_decision_comparison.csv, review_cost_sensitivity.csv,
+validation_rule_hit_counts.csv, validation_cost_vs_threshold.png
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.train --final
+Loaded frozen model .../models/random_forest_pipeline.joblib and thresholds t_review=0.09, t_block=0.64
+Test split (untouched until now): rows=6,000, fraud=120
+... Model + rules test precision 0.2698, recall 0.9667, F1 0.4218, PR-AUC 0.8142
+... Model + rules test cost 62,817.0
+Wrote .../test_results.csv, test_decision_comparison.csv, test_metadata.json,
+test_rule_hit_counts.csv, test_precision_recall_curve.png, test_confusion_matrices.png
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.predict --input data/sample/new_transactions.csv --output decisions.csv
+Scored 300 transactions from data/sample/new_transactions.csv
+Decisions: Approve=269, Review=24, Block=7
+Rows with at least one fired rule: 25
+Wrote decisions.csv (300 rows, columns: transaction_id, fraud_score, decision, rules_fired, reason)
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.predict --input missing_bad.csv --output bad_out.csv
+Error: Prediction input file not found: missing_bad.csv
+bad_input_exit=1
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m streamlit run src/dashboard.py --server.headless true --server.port 8503
+fresh streamlit health: ok
+http status: 200
+
+$ /tmp/opencode/ds505_verify_venv/bin/ruff check .
+All checks passed!
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m pytest -v --tb=short
+collected 106 items
+======================== 106 passed in 68.76s (0:01:08) ========================
+
+$ /tmp/opencode/ds505_verify_venv/bin/jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipynb
+...[NbConvertApp] Writing 1197888 bytes to notebooks/fraud_analysis.ipynb
+cells 62 code_cells 28 errors 0 images 14
+
+$ /tmp/opencode/ds505_verify_venv/bin/python -m src.benchmark --input data/raw/paysim.csv
+Loaded PaySim data/raw/paysim.csv: 6,362,620 rows, 8,213 fraud (0.001291), 16 isFlaggedFraud rows
+nameOrig repetition: 9,298 repeated senders, 18,611 rows (0.002925); sender history not used
+Stratified sample (seed 42): rows=1,000,000, fraud=1,291; split train=600,000, validation=200,000, test=200,000
+Frozen benchmark selection: Random Forest (none), threshold=0.219180, validation PR-AUC=0.4870
+... Random Forest (none) test threshold 0.21918: precision=0.6842 recall=0.4031 f1=0.5073 pr_auc=0.4985
+Wrote benchmark_dataset_summary.json, benchmark_validation_results.csv,
+benchmark_validation_hyperparameters.csv, benchmark_validation_metadata.json,
+benchmark_test_results.csv, benchmark_test_metadata.json,
+models/paysim_thresholds.json and the three benchmark figures
+```
+
+Reproducibility check: SHA-256 hashes of all 59 files under `models/`,
+`reports/results/`, `reports/figures/` and `data/sample/` were identical before
+and after the fresh-environment runs (`diff` reported 0 differences). The
+notebook was re-executed; comparing it with the previous commit showed identical
+cell sources and outputs once execution timestamps were ignored.
 
 ## Screenshots the student must take later
 

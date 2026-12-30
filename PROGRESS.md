@@ -12,13 +12,13 @@
 | 5 | predict.py | Done | `pytest -q` passes (83 tests, including 10 in `tests/test_predict.py`); `ruff check .` passes; `python -m src.predict --input data/sample/new_transactions.csv --output decisions.csv` writes 300 decisions (269 Approve, 24 Review, 7 Block); saved label-free `models/history_snapshot.csv`; features match training on 45 shuffled rows; bad input fails clearly |
 | 6 | PaySim benchmark | Done | `pytest -q` passes (95 tests, including 12 in `tests/test_benchmark.py`), `ruff check .` passes; `python -m src.benchmark --input data/raw/paysim.csv` validates 6,362,620 rows / 8,213 fraud (0.1291%), builds causal destination features on the full file, samples 1,000,000 rows stratified (1,291 fraud), saves 17-row validation and test tables, freezes RF `none` threshold 0.21918 on validation (test PR-AUC 0.4985), 3 plots; excluded columns never in features; notebook executes 60 cells with 0 errors and 14 embedded figures |
 | 7 | Dashboard | Done | `pytest -q` passes (106 tests, including 11 in `tests/test_dashboard.py`), `ruff check .` passes; `streamlit run src/dashboard.py` health `ok` HTTP 200; Streamlit `AppTest` proves CSV upload (labelled + unlabelled) and single-transaction form work; notebook executes 62 cells with 0 errors and 14 embedded figures; `reports/results/dashboard_demo.json` saved |
-| 8 | Verification | Pending | |
+| 8 | Verification | Done | Fresh Python 3.12.16 env from `requirements.txt` (127 packages) ran every AGENTS section 10 command: generator, train, decision, train --final, predict, benchmark on full PaySim, headless Streamlit health `ok`/HTTP 200, `ruff check .` passed, 106 tests passed in 68.76s, notebook 62 cells 0 errors 14 images; 59 saved artifact SHA-256 hashes unchanged; new tests and README updated |
 | 9 | Report | Pending | |
 | 10 | Audit and submission | Pending | |
 
 ## Compact current state (updated at the end of each phase)
 
-- **Completed:** Phases 0, 1, 2, 3, 4, 5, 6 and 7; latest code commit is Phase 7
+- **Completed:** Phases 0, 1, 2, 3, 4, 5, 6, 7 and 8; latest code commit is Phase 8
   (see `git log`). Branch `main`, no remote configured yet.
 - **Environment:** `.venv` Python 3.12.16, frozen `requirements.txt`. Use
   `.venv/bin/python`, `.venv/bin/ruff`, `.venv/bin/jupyter`, `.venv/bin/pytest`.
@@ -121,8 +121,23 @@
   R05, R06, R08. Notebook has 62 cells, 0 errors, 14 embedded figures, including
   Section 12 dashboard helper results. Screenshot placeholders remain in
   `docs/test_table.md` for the student to capture.
+- **Phase 8 verification:** re-ran every command in AGENTS section 10 from a
+  fresh Python 3.12.16 venv outside the repo (`/tmp/opencode/ds505_verify_venv`,
+  `uv venv --python 3.12` + `uv pip install -r requirements.txt`, 127 packages;
+  pandas 3.1.2, numpy 2.5.5, scikit-learn 1.10.0, streamlit 1.68.0, matplotlib
+  3.11.2). Generator, train, decision, train --final, predict, full PaySim
+  benchmark, headless Streamlit (`--server.port 8503`, health `ok`, HTTP 200),
+  ruff and pytest (106 passed in 68.76s) all succeeded. Notebook re-executed
+  (62 cells, 0 errors, 14 images; only execution timestamps changed vs commit).
+  SHA-256 of all 59 files under `models/`, `reports/results/`,
+  `reports/figures/` and `data/sample/` matched before and after the fresh-env
+  run (diff 0 lines). Bad predict input missing file exits 1 with clear message.
+  README has uv and plain `python3.12 -m venv` + pip instructions and a
+  verification note; `docs/test_table.md` has row T65 and the clean-environment
+  section. A plain-pip venv trial was started but aborted after repeated network
+  download interruptions; the uv install route completed fully.
 - **Docs:** `docs/data_dictionary.md`, `docs/rules.md`, `docs/test_table.md`
-  (rows T01-T64 with real outputs and screenshot placeholders for the student),
+  (rows T01-T65 with real outputs and screenshot placeholders for the student),
   `docs/ai_usage.md`. Report PDF/typst is Phase 9.
 - **Known data quirk:** R09 never fires on the generated data (max new-receiver
   `amount_to_balance` = 0.8972 < 0.9); R08 has 0 validation hits and 1 test hit.
@@ -130,9 +145,10 @@
   `isFlaggedFraud` rule catches 3 validation fraud rows and 0 test rows; the
   committed 10,000-row sample has 0 flagged rows (reported honestly as baseline
   row zeros in demo mode).
-- **Next phase (not started):** Phase 8 verification — full tests, test table,
-  notebook run, README, and clean-environment install check (fresh venv) so all
-  commands in AGENTS.md section 10 work from scratch.
+- **Next phase (not started):** Phase 9 report — write `reports/report.md` with
+  every D3 section, build PDF with pandoc/typst (ask before installing typst),
+  ethics and AI declaration, viva notes, and ensure every number is traceable
+  to `reports/results/`.
 
 ## Phase 0: Setup
 
@@ -1114,3 +1130,54 @@ friendly bad-input errors and tests.
 Phase 8: verification — full tests, test table, notebook run, README and clean
 environment install from a fresh virtual environment so every command in
 `AGENTS.md` section 10 succeeds.
+
+## Phase 8: Verification
+
+### Done
+- Re-read `AGENTS.md` and `PROGRESS.md`; checked `.gitignore`,
+  `requirements.txt`, README environment instructions and existing test table.
+- Recorded SHA-256 hashes of all 59 files under `models/`, `reports/results/`,
+  `reports/figures/` and `data/sample/` before verification.
+- Created a fresh Python 3.12.16 venv outside the repository with
+  `uv venv --python 3.12 /tmp/opencode/ds505_verify_venv` and installed the
+  pinned `requirements.txt` with `uv pip install` (127 packages).
+- Re-ran all section 10 commands from that fresh venv:
+  `python -m src.generator`, `python -m src.train`, `python -m src.decision`,
+  `python -m src.train --final`, `python -m src.predict` (valid sample and a
+  missing file), `python -m src.benchmark --input data/raw/paysim.csv`,
+  `python -m streamlit run src/dashboard.py --server.headless true --server.port
+  8503`, `ruff check .`, `pytest -v --tb=short` (106 passed in 68.76s) and
+  `jupyter nbconvert --to notebook --execute --inplace` (62 cells, 0 errors, 14
+  images).
+- Checked hashes after all runs: 0 differences across the 59 saved artifacts
+  (generator, training, decision, benchmark outputs and figures are
+  reproducible byte-for-byte). Notebook diff versus commit was timestamp-only
+  execution metadata, so the committed notebook was restored.
+- Updated `README.md` (Phases 0-8 status, verification note) and
+  `docs/test_table.md` (row T65, clean-environment verification section with
+  real outputs), `PROGRESS.md` and `docs/ai_usage.md`.
+
+### Decisions
+- Clean-environment proof uses the project's documented `uv` route because it
+  resolved and installed all pinned packages quickly and completely.
+- Keep the committed notebook as-is after re-execution since content and outputs
+  were identical apart from execution timestamps.
+
+### Problems faced
+- A separate plain `python3.12 -m venv` + `pip install -r requirements.txt`
+  trial was started to test the instructor route, but repeated network
+  connection interruptions stalled package downloads; the trial process was
+  stopped and the completed `uv` route is reported honestly. The README still
+  provides the plain pip commands required by AGENTS.md.
+- Fresh-env notebook re-execution rewrote execution timestamps in the notebook;
+  restored the committed file after confirming cell sources and outputs matched.
+
+### Open issues / waiting on student
+- GitHub repository link still to be provided later.
+- Instructor approval of PaySim, confirmation of Scenario 1 / Level 2 option A,
+  screenshots and viva rehearsal remain student tasks.
+- `typst` is not installed; ask before installing in Phase 9.
+
+### Next
+Phase 9: write the report (`reports/report.md` then PDF), ethics, AI usage and
+viva notes, ensuring every number is traceable to `reports/results/`.

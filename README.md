@@ -13,7 +13,7 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phases 0-7 are complete:
+Phases 0-8 are complete:
 
 - **Phase 0:** project setup, Python 3.12 environment and frozen requirements.
 - **Phase 1:** seeded synthetic generator, data dictionary, sample data and tests.
@@ -32,8 +32,11 @@ Phases 0-7 are complete:
 - **Phase 7:** Streamlit dashboard (`src/dashboard.py`, Level 2 option A) with
   CSV upload, single-transaction form, decision/score/reason display and flag
   charts by hour and category.
+- **Phase 8:** verification — fresh Python 3.12 environment installed from
+  `requirements.txt`, all commands re-run, 106 tests passing, 62-cell notebook
+  executing cleanly and reproducible saved outputs.
 
-Later phases will add verification and the report.
+Later phases will add the report and final submission audit.
 
 ## Environment
 
@@ -54,6 +57,13 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+On 30 December 2026 `requirements.txt` was installed into a fresh Python 3.12.16
+environment with `uv`, and every command in this README was re-run successfully:
+106 tests passed, `ruff check .` passed, the notebook executed with 0 errors and
+the 59 saved model, result and figure files were byte-identical afterwards. The
+details and real outputs are in `docs/test_table.md` (T65 and the
+clean-environment verification section).
 
 ## Generate the synthetic dataset (Experiment A)
 
