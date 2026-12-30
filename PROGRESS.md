@@ -11,14 +11,14 @@
 | 4 | Rules, decisions and cost | Done | `pytest -q` passes (73 tests), `ruff check .` passes; `python -m src.decision` freezes Random Forest (`class_weight=None`, 100 trees) and `t_review=0.09, t_block=0.64` on validation only; `python -m src.train --final` scores test once and writes 18-row `test_results.csv`, comparison, sensitivity and 3 required plots; notebook executes 50 cells with 0 errors and 11 embedded figures |
 | 5 | predict.py | Done | `pytest -q` passes (83 tests, including 10 in `tests/test_predict.py`); `ruff check .` passes; `python -m src.predict --input data/sample/new_transactions.csv --output decisions.csv` writes 300 decisions (269 Approve, 24 Review, 7 Block); saved label-free `models/history_snapshot.csv`; features match training on 45 shuffled rows; bad input fails clearly |
 | 6 | PaySim benchmark | Done | `pytest -q` passes (95 tests, including 12 in `tests/test_benchmark.py`), `ruff check .` passes; `python -m src.benchmark --input data/raw/paysim.csv` validates 6,362,620 rows / 8,213 fraud (0.1291%), builds causal destination features on the full file, samples 1,000,000 rows stratified (1,291 fraud), saves 17-row validation and test tables, freezes RF `none` threshold 0.21918 on validation (test PR-AUC 0.4985), 3 plots; excluded columns never in features; notebook executes 60 cells with 0 errors and 14 embedded figures |
-| 7 | Dashboard | Pending | |
+| 7 | Dashboard | Done | `pytest -q` passes (106 tests, including 11 in `tests/test_dashboard.py`), `ruff check .` passes; `streamlit run src/dashboard.py` health `ok` HTTP 200; Streamlit `AppTest` proves CSV upload (labelled + unlabelled) and single-transaction form work; notebook executes 62 cells with 0 errors and 14 embedded figures; `reports/results/dashboard_demo.json` saved |
 | 8 | Verification | Pending | |
 | 9 | Report | Pending | |
 | 10 | Audit and submission | Pending | |
 
 ## Compact current state (updated at the end of each phase)
 
-- **Completed:** Phases 0, 1, 2, 3, 4, 5 and 6; latest code commit is Phase 6
+- **Completed:** Phases 0, 1, 2, 3, 4, 5, 6 and 7; latest code commit is Phase 7
   (see `git log`). Branch `main`, no remote configured yet.
 - **Environment:** `.venv` Python 3.12.16, frozen `requirements.txt`. Use
   `.venv/bin/python`, `.venv/bin/ruff`, `.venv/bin/jupyter`, `.venv/bin/pytest`.
@@ -104,8 +104,25 @@
   `benchmark_test_confusion_matrix.png`. Notebook `notebooks/fraud_analysis.ipynb`
   has 60 cells, 0 errors, 14 embedded figures, including the PaySim section with
   full-file/saved-results and demo-only sample fallback.
+- **Phase 7 dashboard (Level 2, option A):** `src/dashboard.py` Streamlit app
+  with two tabs: CSV upload and single-transaction form. Both call
+  `predict.score_transactions` (after the same `validate_prediction_frame`), so
+  scoring logic is not duplicated. Upload accepts the 15 raw columns, optionally
+  strips `is_fraud`/`fraud_pattern` (labels used only for actual-fraud charts,
+  never passed to scoring), validates/reads CSV with clear errors, shows
+  decision metrics, decision table (score, decision, rules, reason) and bar
+  charts of flagged rows (Review or Block) by hour and by transaction type, plus
+  actual fraud when labels exist. Single form exposes all 15 raw fields with
+  defaults and shows decision, score, rules fired and plain-English reason; cold
+  start handled by shared features/model. `reports/results/dashboard_demo.json`
+  records real demo results: upload 300 rows, 269 Approve / 24 Review / 7 Block,
+  25 rows with a rule, 31 flagged, 9 actual fraud; default single transaction
+  Approve 0.010000 (rules none); suspicious transaction Block 0.860000 firing
+  R05, R06, R08. Notebook has 62 cells, 0 errors, 14 embedded figures, including
+  Section 12 dashboard helper results. Screenshot placeholders remain in
+  `docs/test_table.md` for the student to capture.
 - **Docs:** `docs/data_dictionary.md`, `docs/rules.md`, `docs/test_table.md`
-  (rows T01-T53 with real outputs and screenshot placeholders for the student),
+  (rows T01-T64 with real outputs and screenshot placeholders for the student),
   `docs/ai_usage.md`. Report PDF/typst is Phase 9.
 - **Known data quirk:** R09 never fires on the generated data (max new-receiver
   `amount_to_balance` = 0.8972 < 0.9); R08 has 0 validation hits and 1 test hit.
@@ -113,10 +130,9 @@
   `isFlaggedFraud` rule catches 3 validation fraud rows and 0 test rows; the
   committed 10,000-row sample has 0 flagged rows (reported honestly as baseline
   row zeros in demo mode).
-- **Next phase (not started):** Phase 7 dashboard — Streamlit app `src/dashboard.py`
-  with CSV upload and single-transaction form calling the shared `predict.py`
-  scoring function, showing decision/score/reason and charts (fraud by hour and
-  category, actual fraud when labels exist), friendly error handling and tests.
+- **Next phase (not started):** Phase 8 verification — full tests, test table,
+  notebook run, README, and clean-environment install check (fresh venv) so all
+  commands in AGENTS.md section 10 work from scratch.
 
 ## Phase 0: Setup
 
@@ -1015,3 +1031,86 @@ Phase 7: Streamlit dashboard (`src/dashboard.py`) with CSV upload and single
 transaction entry calling the shared `predict.py` scoring function, showing
 decision, score and reason plus summary charts by hour and category, with
 friendly bad-input errors and tests.
+
+## Phase 7: Streamlit dashboard (Level 2, option A)
+
+### Done
+- Re-read `AGENTS.md` and `PROGRESS.md`; inspected `src/predict.py`,
+  `src/config.py`, `data/sample/` files and existing tests.
+- Wrote `src/dashboard.py`:
+  - path bootstrap so `streamlit run src/dashboard.py` can import `src`;
+  - `load_artifacts` (cached) calls `predict.load_scoring_artifacts`;
+  - `read_uploaded_csv` reads bytes with identifier/category columns as strings
+    and converts empty, malformed or non-UTF-8 files into clear
+    `PredictionInputError` messages;
+  - optional label handling: `parse_label_series` and `extract_optional_labels`
+    parse `is_fraud` and strip `is_fraud`/`fraud_pattern` before scoring;
+  - `score_uploaded_frame` validates with `predict.validate_prediction_frame`
+    and scores with `predict.score_transactions` (the same shared path as the
+    CLI and `predict_dataframe`);
+  - `build_single_transaction_frame`, `build_decision_table`,
+    `build_hour_chart_data` and `build_category_chart_data` helpers;
+  - two tabs: CSV upload (metrics, decision table with reason, two bar charts
+    of flagged rows by hour and by transaction type, plus actual fraud when
+    labels exist) and single-transaction form (all 15 raw fields, decision,
+    score, rules fired and plain-English reason);
+  - friendly `st.error` messages for bad uploads/single input and a clear error
+    if frozen artifacts are missing.
+- Wrote `tests/test_dashboard.py` (11 tests): label parsing and stripping,
+  dashboard scoring equals `predict.predict_dataframe`, chart sums by hour and
+  category with/without labels, uploaded CSV reading and bad bytes/CSV errors,
+  single-transaction shared scoring and rule display, Streamlit `AppTest` app
+  start and form submit, upload with labels, upload without labels, bad upload
+  error, and saved dashboard demo result consistency.
+- Generated `reports/results/dashboard_demo.json` from real dashboard helper
+  runs on `data/sample/transactions_sample.csv` and the default/suspicious
+  single transactions.
+- Appended Section 12 (2 cells -> 62 cells) to
+  `notebooks/fraud_analysis.ipynb` showing Level 2 design and helper results;
+  re-executed with `jupyter nbconvert` (0 errors, 14 embedded figures).
+- Updated `README.md` with dashboard run instructions and results,
+  `docs/test_table.md` (suite output, rows T54-T64, Streamlit health check),
+  `PROGRESS.md` and `docs/ai_usage.md`.
+- Checks: `.venv/bin/ruff check .` -> All checks passed;
+  `.venv/bin/python -m pytest -v --tb=short` -> 106 passed in 62.03s;
+  `streamlit run src/dashboard.py --server.headless true --server.port 8502` ->
+  health `ok`, HTTP 200; notebook execution 0 errors.
+
+### Decisions
+- Labels in an uploaded CSV are never passed to the scoring function. The
+  dashboard removes `is_fraud`/`fraud_pattern`, scores the 15 raw columns
+  through the shared path, and uses `is_fraud` only for the decision table's
+  `actual_is_fraud` column and the actual-fraud series in the charts.
+- "Flagged" means final decision is Review or Block, consistent with the Phase 4
+  combined system.
+- Single-transaction form exposes every raw column with safe defaults and no
+  hidden logic; cold start is whatever the shared feature/model pipeline does
+  for new IDs and timestamps.
+- Streamlit `AppTest` is used for automated UI verification so upload and
+  single-entry behaviour are tested without manual clicking.
+- `reports/results/dashboard_demo.json` was added so Level 2 numbers cited in
+  the report are traceable to code output; a test recomputes and checks it.
+
+### Problems faced
+- First test draft hard-coded city "Multan" for the default single transaction
+  while the form default is the first city in `config.CITIES` ("Karachi"); the
+  model score differed (0.000000 vs 0.010000 on the actual default). Changed the
+  test default to `config.CITIES[0]` and verified it matches the AppTest form.
+- `ruff` flagged an unused `pathlib.Path` import in the new test file; removed
+  it and re-ran lint cleanly.
+- AppTest logs benign `missing ScriptRunContext` warnings in test output; no
+  app errors occurred and tests pass.
+
+### Open issues / waiting on student
+- Roll number 4601 confirmed; GitHub repository link still to be provided later.
+- Instructor approval of PaySim and confirmation of Scenario 1 / Level 2 option A
+  remain student responsibilities.
+- `typst` for the PDF report is still not installed; will ask before installing
+  in Phase 9.
+- Screenshots in `docs/test_table.md` are placeholders only and must be taken by
+  the student (tests, final runs, `predict.py`, dashboard upload/single/charts).
+
+### Next
+Phase 8: verification — full tests, test table, notebook run, README and clean
+environment install from a fresh virtual environment so every command in
+`AGENTS.md` section 10 succeeds.

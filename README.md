@@ -13,7 +13,7 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phases 0-6 are complete:
+Phases 0-7 are complete:
 
 - **Phase 0:** project setup, Python 3.12 environment and frozen requirements.
 - **Phase 1:** seeded synthetic generator, data dictionary, sample data and tests.
@@ -29,8 +29,11 @@ Phases 0-6 are complete:
 - **Phase 6:** PaySim benchmark (`src/benchmark.py`) repeating the pipeline on the
   public simulated dataset with leakage columns excluded, causal destination
   history, validation-only selection and held-out test results.
+- **Phase 7:** Streamlit dashboard (`src/dashboard.py`, Level 2 option A) with
+  CSV upload, single-transaction form, decision/score/reason display and flag
+  charts by hour and category.
 
-Later phases will add the dashboard and the report.
+Later phases will add verification and the report.
 
 ## Environment
 
@@ -189,8 +192,8 @@ What it does:
   reason giving the model score against both thresholds and every fired rule ID
   with its text and action.
 - The reusable function `src.predict.predict_dataframe` (and `score_transactions`)
-  is the single scoring path that the Phase 7 dashboard will call, so feature,
-  rule and decision logic is never duplicated.
+  is the single scoring path that the dashboard also calls, so feature, rule and
+  decision logic is never duplicated.
 
 The 300-row demo input `data/sample/new_transactions.csv` produces 269 Approve,
 24 Review and 7 Block decisions, with 25 rows firing at least one rule.
@@ -254,6 +257,38 @@ The notebook checks whether `data/raw/paysim.csv` exists: if it is absent, the
 benchmark cells run a clearly labelled "demo only" analysis on the committed
 sample while still showing the saved full-run results.
 
+## Run the dashboard (Level 2, option A, Phase 7)
+
+With the virtual environment active (or using `.venv/bin/python -m streamlit`):
+
+```bash
+streamlit run src/dashboard.py
+```
+
+The dashboard has two tabs, and both call the same shared scoring function as
+`src/predict.py` (`predict.score_transactions`):
+
+- **Upload CSV:** uploads a CSV with the 15 raw transaction columns (without
+  labels) and shows decision counts, a table with score, decision, fired rules
+  and reason for every row, and bar charts of flagged transactions (Review or
+  Block) by hour and by transaction type. Optional `is_fraud`/`fraud_pattern`
+  columns are allowed: labels are used only to show actual fraud beside flagged
+  counts in the table and charts and are removed before scoring. Try
+  `data/sample/new_transactions.csv` or `data/sample/transactions_sample.csv`.
+- **Single transaction:** a form for the 15 raw columns shows the decision,
+  fraud score, fired rules and plain-English reason. New customers or receivers
+  use the documented cold-start behaviour.
+
+Bad input (missing columns, wrong types, unknown categories, invalid labels,
+empty or malformed CSV) shows a friendly error message instead of crashing.
+`reports/results/dashboard_demo.json` records the real demo results on the
+committed 300-row sample: 269 Approve, 24 Review, 7 Block, 25 rows with a rule,
+31 flagged rows and 9 actual fraud rows; the default single transaction scores
+0.010000 (Approve) and a suspicious new-device/new-receiver/new-account
+transaction triggers R05, R06 and R08 and blocks. The Streamlit app is tested
+headlessly with `AppTest` in `tests/test_dashboard.py` (upload with and without
+labels, single-transaction form, bad input and charts).
+
 ## Checks
 
 ```bash
@@ -262,5 +297,5 @@ ruff check .
 jupyter nbconvert --to notebook --execute --inplace notebooks/fraud_analysis.ipynb
 ```
 
-The committed notebook contains executed EDA and Phase 3/4 sections (0 errors).
-Run instructions for the dashboard will be added when it is built.
+The committed notebook contains executed sections through the PaySim benchmark
+and the Level 2 dashboard helper results (0 errors).

@@ -4,18 +4,19 @@ Run on 29-30 December 2026 in the project virtual environment. Full suite output
 
 ```text
 $ .venv/bin/python -m pytest -v --tb=short
-collected 95 items
-tests/test_benchmark.py ............                                     [ 12%]
-tests/test_decision.py ...........                                       [ 24%]
-tests/test_evaluate.py ........                                          [ 32%]
-tests/test_features.py .........                                         [ 42%]
-tests/test_generator.py ...............                                  [ 57%]
-tests/test_pipeline.py ........                                          [ 66%]
-tests/test_predict.py ..........                                         [ 76%]
-tests/test_rules.py ..............                                       [ 91%]
-tests/test_setup.py ....                                                 [ 95%]
+collected 106 items
+tests/test_benchmark.py ............                                     [ 11%]
+tests/test_dashboard.py ...........                                      [ 21%]
+tests/test_decision.py ...........                                       [ 32%]
+tests/test_evaluate.py ........                                          [ 39%]
+tests/test_features.py .........                                         [ 48%]
+tests/test_generator.py ...............                                  [ 62%]
+tests/test_pipeline.py ........                                          [ 69%]
+tests/test_predict.py ..........                                         [ 79%]
+tests/test_rules.py ..............                                       [ 92%]
+tests/test_setup.py ....                                                 [ 96%]
 tests/test_train.py ....                                                 [100%]
-============================= 95 passed in 50.42s =============================
+========================= 106 passed in 62.03s (0:01:02) =========================
 ```
 
 Rule boundary outputs below are real output from
@@ -78,6 +79,17 @@ decision functions on fixed inputs). Test names refer to `tests/` files.
 | T51 | Committed PaySim sample (`test_committed_paysim_sample_is_small_and_attributed`) | `data/sample/paysim_sample.csv` and `data/sample/README.md` | 10,000 rows, 11 raw columns, small size, attribution | 10,000 rows, 11 columns, 13 fraud, 757 KB; README mentions `paysim_sample.csv`, CC BY-SA 4.0, PaySim and Lopez-Rojas | PASS |
 | T52 | Demo-only path (`test_demo_analysis_runs_on_committed_sample_without_writing_outputs`) | committed 10,000-row sample with `save_outputs=False` | 17 validation and 17 test rows, experiment B, frozen flag, no file writes | 10,000-row summary; 17 validation + 17 test rows; all experiment `B (PaySim)`; Existing rule present; `frozen_before_test` true | PASS |
 | T53 | Saved full PaySim outputs (`test_full_paysim_outputs_schema_counts_and_exclusions`) | `python -m src.benchmark --input data/raw/paysim.csv` saved files | verified dataset facts; 17-row validation/test tables; frozen selection; excluded columns absent; figures exist | 6,362,620 rows, 8,213 fraud (0.1291%), 16 flagged all fraud; nameOrig 6,353,307 unique, 9,298 repeated senders, 18,611 rows; step 1-743; 1,000,000 sample (1,291 fraud); split 600,000/200,000/200,000 (775/258/258 fraud); 17 rows each table, models/imbalance complete, existing-rule PR-AUC blank; metadata input columns exact 8 and disjoint from 7 excluded; RF `none` threshold 0.21918 frozen before test; near-perfect warning false; 3 figures exist | PASS |
+| T54 | Dashboard label parsing (`test_parse_label_series_accepts_booleans_numbers_and_text`) | mixed bool/0-1/text labels plus bad `maybe` and missing label | parse all valid labels; clear errors for bad/missing | 10 labels parsed to `[True, False, True, False, True, False, True, False, True, False]`; bad text raised `ValueError: Column 'is_fraud' row 2 must be True/False; found 'maybe'.`; missing raised `ValueError: Column 'is_fraud' row 2 is missing; expected True/False.` | PASS |
+| T55 | Dashboard label stripping (`test_extract_optional_labels_removes_label_columns_and_keeps_labels`) | 300-row labelled sample and unlabelled sample | labels separated; removed before scoring; unlabelled gives None | labelled: 300 labels, 9 fraud, both label columns absent, 15 prediction columns remain; unlabelled: labels None and 15 columns | PASS |
+| T56 | Dashboard shared scoring path (`test_dashboard_scoring_matches_predict_shared_path`) | 300-row labelled sample through dashboard helper and `predict.predict_dataframe` | identical decisions; table schema; labels kept for chart only | DataFrames exactly equal; decisions 269 Approve, 24 Review, 7 Block; table 9 columns, 300 rows, 9 actual fraud, IDs in input order | PASS |
+| T57 | Dashboard chart data (`test_chart_data_counts_flagged_by_hour_and_category_with_and_without_labels`) | scored labelled and unlabelled sample | 24 hour buckets, category order, flagged totals 31, actual fraud totals 9 when labelled, only Flagged without labels | hour columns `Flagged, Actual fraud`, sums 31 and 9; category sums 31 and 9; expected hour counts matched; unlabelled charts only `Flagged` column with sum 31 | PASS |
+| T58 | Upload CSV reading and errors (`test_read_uploaded_csv_validates_and_raises_friendly_errors`) | valid sample bytes; empty, whitespace, non-UTF-8 and unclosed-quote CSV | string IDs; clear errors for bad files | valid read 300 rows, `transaction_id` string `TXN000218`; raised `ValueError` messages `The uploaded CSV file is empty.`, `The uploaded file is not a UTF-8 text CSV.`, `The uploaded CSV could not be parsed: ...` | PASS |
+| T59 | Single transaction scoring (`test_single_transaction_frame_scores_with_shared_path_and_shows_rules`) | default cold-start row and suspicious new-device/new-receiver/new-account row | default Approve score 0.010000; suspicious fires R05/R06/R08 and is escalated | default equals `predict.predict_dataframe`, Approve, rules none, reason contains model score and thresholds; suspicious Block score 0.860000, rules `R05,R06,R08`, reason names all three rules | PASS |
+| T60 | Dashboard app start and single form (`test_dashboard_app_starts_and_single_form_scores`) | `AppTest` on `src/dashboard.py`; click Score transaction | app runs, two tabs, sidebar thresholds, metrics and reason | no exceptions; title `Mobile Wallet Fraud Detection`; 2 tabs; sidebar `Review threshold: 0.09`; metrics Decision Approve, Fraud score 0.010000, Rules fired none; reason shown in info | PASS |
+| T61 | Dashboard upload with labels (`test_dashboard_app_upload_with_labels_renders_results_and_charts`) | `AppTest` upload `transactions_sample.csv` bytes | metrics, table, 2 charts, actual fraud shown | metrics Transactions 300, Approve 269, Review 24, Block 7, Rows with a rule 25, Actual fraud rows 9; 1 dataframe; 2 Vega-Lite charts; both chart subheaders present; no errors | PASS |
+| T62 | Dashboard upload without labels (`test_dashboard_app_upload_without_labels_omits_actual_fraud`) | `AppTest` upload `new_transactions.csv` bytes | scored metrics, 2 charts, no actual-fraud metric | metrics 300/269/24/7, no Actual fraud rows metric; 2 Vega-Lite charts; no errors | PASS |
+| T63 | Dashboard bad input (`test_dashboard_app_bad_upload_shows_friendly_error`) | `AppTest` upload CSV missing columns and CSV with bad is_fraud value `maybe` | friendly error, no crash | no exceptions; error `Could not score the uploaded CSV: Prediction input is missing required columns: ...`; second error names `Column 'is_fraud' row 1 must be True/False` | PASS |
+| T64 | Saved dashboard demo results (`test_saved_dashboard_demo_results_match_helpers`) | `reports/results/dashboard_demo.json` vs live dashboard helpers | saved summary matches helper output and single-transaction records | upload 300, 269/24/7, 25 rule rows, 31 flagged, 9 actual fraud; hour and category stated sums match; default Approve 0.01 reason matched; suspicious Block 0.86 `R05,R06,R08` | PASS |
 
 ## Repeated real commands behind the table
 
@@ -159,6 +171,18 @@ Wrote .../reports/results/benchmark_dataset_summary.json,
 Note: the full command prints the complete 17-row validation and test tables;
 the block above is shortened for readability from the same real run saved in
 the CSV files. Other actual test commands in the suite are in T42-T53 above.
+
+Dashboard server start check (Phase 7):
+
+```text
+$ .venv/bin/python -m streamlit run src/dashboard.py --server.headless true --server.port 8502
+streamlit health: ok
+http status: 200
+```
+
+Dashboard upload and single-entry behaviour is covered headlessly by the
+Streamlit `AppTest` tests T60-T63; `reports/results/dashboard_demo.json` holds
+the real demo results checked by T64.
 
 ## Screenshots the student must take later
 

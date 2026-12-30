@@ -303,6 +303,41 @@ continue
 - Ran final verification checks (`ruff check .`, `pytest -v --tb=short` -> 95
   passed in 50.42s) after all edits; no code or results were fabricated.
 
+### 9. Prompt to start Phase 7, 30 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 7 actions taken by the AI
+
+- Re-read `AGENTS.md` and `PROGRESS.md`, inspected `src/predict.py`,
+  `src/config.py`, sample CSVs and Streamlit testing support.
+- Wrote `src/dashboard.py` (Streamlit app, Level 2 option A): path bootstrap,
+  cached artifact loading from `predict.load_scoring_artifacts`, upload CSV
+  reading with friendly errors, optional label parsing/stripping (labels never
+  passed to scoring), scoring through `predict.validate_prediction_frame` and
+  `predict.score_transactions`, decision table, flagged-by-hour and
+  flagged-by-category charts with actual-fraud comparison when labels exist,
+  single-transaction form showing decision/score/rules/reason, and sidebar
+  frozen thresholds.
+- Added `tests/test_dashboard.py` (11 tests) covering helpers, shared scoring
+  equality, charts with/without labels, CSV errors, single-transaction scoring
+  and rules, Streamlit `AppTest` app start/form/upload/bad-input checks and the
+  saved demo results file.
+- Generated `reports/results/dashboard_demo.json` from real helper runs on the
+  committed 300-row labelled sample and default/suspicious single inputs.
+- Added notebook Section 12 (62 cells total) and re-executed the notebook
+  (0 errors, 14 embedded figures).
+- Updated `README.md` dashboard instructions/results, `docs/test_table.md`
+  (suite output 106 passed in 62.03s, rows T54-T64, Streamlit health check),
+  `PROGRESS.md` and this declaration.
+- Verification: `.venv/bin/ruff check .` passed; `.venv/bin/python -m pytest -v
+  --tb=short` -> 106 passed in 62.03s; headless Streamlit health `ok`, HTTP 200.
+  Screenshots remain student placeholders and were not fabricated.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

@@ -1,0 +1,30 @@
+{
+  "dashboard": "src/dashboard.py (Streamlit, Level 2 option A)",
+  "shared_scoring_path": "predict.score_transactions (same as predict.predict_dataframe and CLI)",
+  "upload_demo_file": "data/sample/transactions_sample.csv",
+  "upload_rows": 300,
+  "decision_counts": {
+    "Approve": 269,
+    "Review": 24,
+    "Block": 7
+  },
+  "rows_with_rule": 25,
+  "flagged_rows": 31,
+  "actual_fraud_rows_from_labels": 9,
+  "hour_chart_flagged_sum": 31,
+  "hour_chart_actual_fraud_sum": 9,
+  "category_chart_flagged_sum": 31,
+  "category_chart_actual_fraud_sum": 9,
+  "single_transaction_default": {
+    "decision": "Approve",
+    "fraud_score": 0.01,
+    "rules_fired": "none",
+    "reason": "Model score 0.010000: Approve (t_review=0.09, t_block=0.64). Rules fired: none. Final decision: Approve."
+  },
+  "single_transaction_suspicious": {
+    "decision": "Block",
+    "fraud_score": 0.86,
+    "rules_fired": "R05,R06,R08",
+    "reason": "Model score 0.860000: Block (t_review=0.09, t_block=0.64). Rules fired: R05: New device sending to a receiver this customer has never paid. [Review]; R06: Three or more failed PIN attempts before this transaction. [Review]; R08: Transfer of PKR 20,000 or more from an account younger than seven days. [Review]. Final decision: Block."
+  }
+}
