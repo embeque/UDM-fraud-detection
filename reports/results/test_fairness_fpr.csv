@@ -1,0 +1,20 @@
+dimension,group,legitimate_rows,legit_flagged,false_positive_rate
+city,Bahawalpur,728,31,0.0426
+city,Faisalabad,498,32,0.0643
+city,Gujranwala,351,14,0.0399
+city,Hyderabad,338,23,0.068
+city,Islamabad,389,24,0.0617
+city,Karachi,741,41,0.0553
+city,Lahore,1248,66,0.0529
+city,Multan,407,31,0.0762
+city,Peshawar,252,9,0.0357
+city,Quetta,252,14,0.0556
+city,Rawalpindi,282,7,0.0248
+city,Sialkot,332,19,0.0572
+city,missing,62,3,0.0484
+channel,agent,1632,54,0.0331
+channel,app,3507,211,0.0602
+channel,missing,59,4,0.0678
+channel,ussd,682,45,0.066
+account_age,established (>=7 days),5846,309,0.0529
+account_age,new (<7 days),34,5,0.1471

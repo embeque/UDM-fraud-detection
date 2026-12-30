@@ -368,6 +368,54 @@ continue
 - Started a separate plain `python3.12 -m venv` + `pip` trial but stopped it
   after repeated network download interruptions; did not claim it passed.
 
+### 11. Prompt to start Phase 9, 30 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 9 actions taken by the AI
+
+- Re-read `AGENTS.md`, `PROGRESS.md`, `README.md`, `reports/results/`, `docs/`
+  and the existing notebook/results so every report number came from saved
+  result files or real command output.
+- Added `scripts/fairness_fpr.py` to compute held-out false-positive rates by
+  city, channel and account age from the frozen model and thresholds; saved the
+  19-row table `reports/results/test_fairness_fpr.csv` (overall 314/5,880
+  legitimate test rows flagged = 5.34%).
+- Wrote `reports/report.md` in simple student English with the AGENTS section 3
+  D3 order: cover page, introduction and scenario, data generation and full
+  data dictionary, EDA, preprocessing, models and settings, business rules
+  table, results tables and 14 embedded figures, cost analysis and decision
+  logic, Level 2 design and results, 65-row test table with screenshot
+  placeholders, ethics and limitations (including the FPR table), real problems
+  faced, AI-tool declaration, conclusion and references with the PaySim CC
+  BY-SA 4.0 licence. The cover and report status stay marked draft while
+  screenshot, repository-link and final-code-hash placeholders remain.
+- Wrote `docs/ethics.md` (false positives, human review and appeal,
+  transparency, privacy, full fairness table, limitations) and
+  `docs/viva_notes.md` (per-file guide, likely viva questions with real
+  numbers, 5-minute demo script, student checklist).
+- Built `reports/report.pdf` with the exact command
+  `pandoc reports/report.md -o reports/report.pdf --pdf-engine=typst` (pandoc
+  3.8, typst 0.15.1 already installed; no system packages were installed).
+- Fixed three real issues found while building: added `pythonpath = ["."]` to
+  `pyproject.toml` so bare `pytest -q` works; added YAML metadata fonts
+  (`Liberation Serif`, `Liberation Mono`) so the plain pandoc/typst command
+  works; tuned table widths and inserted zero-width break opportunities in
+  long inline code tokens, and made table figures breakable across pages by
+  overriding `figure` in the report header includes, so wide/long tables are
+  legible instead of overlapping. Rebuilt and inspected the rendered pages
+  (final PDF is 27 pages with 14 figures).
+- Updated `reports/report.md` Section 12 with the real Phase 9 problems (`pytest
+  -q` import error, PDF font fallback, table layout fixes) and kept all
+  screenshots as explicit student placeholders.
+- Verification: rebuilt PDF; `pdftotext`/`pdfinfo` confirmed all 15 report
+  sections and 14 figure captions; `ruff check .` and `pytest` passed.
+- Did not fabricate screenshots, a repository link or a final commit hash.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

@@ -13,13 +13,14 @@
 | 6 | PaySim benchmark | Done | `pytest -q` passes (95 tests, including 12 in `tests/test_benchmark.py`), `ruff check .` passes; `python -m src.benchmark --input data/raw/paysim.csv` validates 6,362,620 rows / 8,213 fraud (0.1291%), builds causal destination features on the full file, samples 1,000,000 rows stratified (1,291 fraud), saves 17-row validation and test tables, freezes RF `none` threshold 0.21918 on validation (test PR-AUC 0.4985), 3 plots; excluded columns never in features; notebook executes 60 cells with 0 errors and 14 embedded figures |
 | 7 | Dashboard | Done | `pytest -q` passes (106 tests, including 11 in `tests/test_dashboard.py`), `ruff check .` passes; `streamlit run src/dashboard.py` health `ok` HTTP 200; Streamlit `AppTest` proves CSV upload (labelled + unlabelled) and single-transaction form work; notebook executes 62 cells with 0 errors and 14 embedded figures; `reports/results/dashboard_demo.json` saved |
 | 8 | Verification | Done | Fresh Python 3.12.16 env from `requirements.txt` (127 packages) ran every AGENTS section 10 command: generator, train, decision, train --final, predict, benchmark on full PaySim, headless Streamlit health `ok`/HTTP 200, `ruff check .` passed, 106 tests passed in 68.76s, notebook 62 cells 0 errors 14 images; 59 saved artifact SHA-256 hashes unchanged; new tests and README updated |
-| 9 | Report | Pending | |
+| 9 | Report | Done (draft) | `reports/report.md` and 27-page `reports/report.pdf` built with plain `pandoc`/`typst`; all 15 D3 sections in order, 14 embedded figures, full data dictionary, rules and test tables, fairness FPR table (`reports/results/test_fairness_fpr.csv`), `docs/ethics.md`, `docs/viva_notes.md`; `ruff check .` and 106 tests pass; report stays draft while student screenshots, repository link and final hash placeholders remain |
 | 10 | Audit and submission | Pending | |
 
 ## Compact current state (updated at the end of each phase)
 
-- **Completed:** Phases 0, 1, 2, 3, 4, 5, 6, 7 and 8; latest code commit is Phase 8
-  (see `git log`). Branch `main`, no remote configured yet.
+- **Completed:** Phases 0, 1, 2, 3, 4, 5, 6, 7, 8 and 9 (report draft);
+  latest code commit is Phase 9 (see `git log`). Branch `main`, no remote
+  configured yet.
 - **Environment:** `.venv` Python 3.12.16, frozen `requirements.txt`. Use
   `.venv/bin/python`, `.venv/bin/ruff`, `.venv/bin/jupyter`, `.venv/bin/pytest`.
 - **Data:** `data/generated/transactions.csv` (30,000 rows, seed 42, 600 fraud =
@@ -136,19 +137,28 @@
   verification note; `docs/test_table.md` has row T65 and the clean-environment
   section. A plain-pip venv trial was started but aborted after repeated network
   download interruptions; the uv install route completed fully.
+- **Phase 9 report and docs:** `reports/report.md` and `reports/report.pdf`
+  (27 pages, 14 figures) cover all D3 sections in order; cover remains marked
+  draft because repository link, final code commit hash and student screenshots
+  are still placeholders. `scripts/fairness_fpr.py` produced
+  `reports/results/test_fairness_fpr.csv` (overall 314/5,880 = 5.34% legitimate
+  test rows flagged; cities 2.48%-7.62%, channels 3.31%-6.60%, new accounts
+  `<7 days` 14.71% vs 5.29%). `docs/ethics.md` and `docs/viva_notes.md` written;
+  `pyproject.toml` now sets `pythonpath = ["."]` so bare `pytest -q` works.
 - **Docs:** `docs/data_dictionary.md`, `docs/rules.md`, `docs/test_table.md`
   (rows T01-T65 with real outputs and screenshot placeholders for the student),
-  `docs/ai_usage.md`. Report PDF/typst is Phase 9.
+  `docs/ethics.md`, `docs/viva_notes.md`, `docs/ai_usage.md`.
 - **Known data quirk:** R09 never fires on the generated data (max new-receiver
   `amount_to_balance` = 0.8972 < 0.9); R08 has 0 validation hits and 1 test hit.
   R09 is covered by unit tests and kept as a safety rule. In PaySim the existing
   `isFlaggedFraud` rule catches 3 validation fraud rows and 0 test rows; the
   committed 10,000-row sample has 0 flagged rows (reported honestly as baseline
   row zeros in demo mode).
-- **Next phase (not started):** Phase 9 report — write `reports/report.md` with
-  every D3 section, build PDF with pandoc/typst (ask before installing typst),
-  ethics and AI declaration, viva notes, and ensure every number is traceable
-  to `reports/results/`.
+- **Next phase (not started):** Phase 10 audit and submission — full R/L/A/D
+  acceptance table with evidence, `scripts/make_submission.py` ZIP, student
+  screenshots and repository link, final code commit hash recorded in README
+  and report, then documentation-only commit noting the hash refers to the code
+  commit.
 
 ## Phase 0: Setup
 
@@ -1179,5 +1189,67 @@ environment install from a fresh virtual environment so every command in
 - `typst` is not installed; ask before installing in Phase 9.
 
 ### Next
-Phase 9: write the report (`reports/report.md` then PDF), ethics, AI usage and
-viva notes, ensuring every number is traceable to `reports/results/`.
+Phase 10: final acceptance audit (R1-R7, L1-L15, A1, D1-D3) with evidence,
+submission ZIP script, student screenshot replacement, repository link and
+final code commit hash recorded in README and report, then documentation-only
+commit.
+
+## Phase 9: Report
+
+### Done
+- Re-read `AGENTS.md`, `PROGRESS.md`, `README.md`, saved results and docs;
+  audited report numbers against `reports/results/` CSVs/JSONs and real command
+  output.
+- Added `scripts/fairness_fpr.py` and generated
+  `reports/results/test_fairness_fpr.csv` (19 rows: overall, 9 cities, 3
+  channels, 2 account-age groups). Held-out false-positive rate: overall
+  314/5,880 = 5.34% (302 Review, 12 Block); cities 2.48%-7.62%; channels
+  3.31%-6.60%; new accounts (<7 days) 14.71% (5/34) vs established 5.29%.
+- Wrote `reports/report.md` with every D3 section in order: cover page,
+  introduction and scenario, data generation and full data dictionary, EDA,
+  preprocessing, models and settings, business rules table, results tables
+  with 14 embedded figures, cost analysis and decision logic, Level 2 design
+  and results, T01-T65 test table with screenshot placeholders, ethics and
+  limitations, real problems faced, AI-tool declaration, conclusion and
+  references (including the PaySim CC BY-SA 4.0 licence). Cover/report status
+  stay marked draft because student screenshots, repository link and final
+  code hash are still placeholders.
+- Wrote `docs/ethics.md` and `docs/viva_notes.md`.
+- Built `reports/report.pdf` with
+  `pandoc reports/report.md -o reports/report.pdf --pdf-engine=typst`
+  (pandoc 3.8, typst 0.15.1 already installed; no `sudo` or system package
+  needed). Final PDF: 27 pages, all 15 D3 sections present in order, 14 figure
+  captions/images, wide tables split cleanly across pages after width and
+  line-break tuning.
+- Added `pythonpath = ["."]` to `pyproject.toml` so bare `pytest -q` works.
+- Updated `reports/report.md` Section 12 with the real problems encountered
+  (bare-pytest import error, typst font fallback, wide table layout).
+- Updated `README.md`, `PROGRESS.md` and `docs/ai_usage.md`.
+
+### Decisions
+- Report stays draft with explicit screenshot/repository-link/final-hash
+  placeholders; never fabricate them.
+- Fairness table uses the frozen model + rules system on the held-out
+  test split only; no thresholds or models were changed.
+
+### Problems faced
+- Bare `pytest -q` failed to import `src` because the console entry point did
+  not add the project root to `sys.path`; fixed with
+  `pythonpath = ["."]` in `pyproject.toml`.
+- First pandoc/typst build failed with `font fallback list must not be empty`;
+  fixed by adding `mainfont` and `codefont` YAML metadata in the report.
+- Wide tables and long underscore identifiers overlapped in the first PDF;
+  fixed with per-table column widths and zero-width break opportunities inside
+  inline code in tables, and made table figures breakable across pages.
+
+### Open issues / waiting on student
+- Screenshots (tests, final training/predict runs, dashboard upload, single
+  transaction and charts) still placeholders in `report.md` and
+  `docs/test_table.md`.
+- GitHub repository link, instructor approval of PaySim, scenario/Level 2
+  confirmation, viva rehearsal and the Phase 10 final hash/submission ZIP.
+
+### Next
+Phase 10: full acceptance audit table (R1-R7, L1-L15, A1, D1-D3) with
+evidence, submission ZIP script, replace student placeholders, record final
+code hash in README/report, documentation-only commit.

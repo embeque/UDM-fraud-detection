@@ -13,7 +13,8 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phases 0-8 are complete:
+Phases 0-9 are complete (Phase 9 report remains a draft until the student adds
+screenshots, the repository link and the final code commit hash):
 
 - **Phase 0:** project setup, Python 3.12 environment and frozen requirements.
 - **Phase 1:** seeded synthetic generator, data dictionary, sample data and tests.
@@ -35,8 +36,13 @@ Phases 0-8 are complete:
 - **Phase 8:** verification — fresh Python 3.12 environment installed from
   `requirements.txt`, all commands re-run, 106 tests passing, 62-cell notebook
   executing cleanly and reproducible saved outputs.
+- **Phase 9:** report draft and documentation — `reports/report.md` and
+  27-page `reports/report.pdf` with every required section and 14 figures,
+  `docs/ethics.md`, `docs/viva_notes.md`, and a fairness false-positive-rate
+  script/table. The report stays marked draft until the student adds the
+  repository link, final code hash and real screenshots.
 
-Later phases will add the report and final submission audit.
+Phase 10 will complete the acceptance audit and submission package.
 
 ## Environment
 
@@ -298,6 +304,27 @@ committed 300-row sample: 269 Approve, 24 Review, 7 Block, 25 rows with a rule,
 transaction triggers R05, R06 and R08 and blocks. The Streamlit app is tested
 headlessly with `AppTest` in `tests/test_dashboard.py` (upload with and without
 labels, single-transaction form, bad input and charts).
+
+## Report and fairness table
+
+The report source is `reports/report.md`; the PDF is `reports/report.pdf`.
+Build it with pandoc and typst (both already installed on the development
+machine):
+
+```bash
+pandoc reports/report.md -o reports/report.pdf --pdf-engine=typst
+```
+
+Every number in the report comes from `reports/results/` or a real command
+output. The cover and Section 10 still contain explicit student placeholders
+for real screenshots, the GitHub repository link and the final code commit hash,
+so the report is a draft and is not marked final yet.
+
+`scripts/fairness_fpr.py` computes the held-out false-positive rate table
+`reports/results/test_fairness_fpr.csv` by city, channel and account age from
+the frozen model and thresholds. Ethics, limitations and the full table are in
+`docs/ethics.md`; viva preparation notes and a 5-minute demo script are in
+`docs/viva_notes.md`.
 
 ## Checks
 
