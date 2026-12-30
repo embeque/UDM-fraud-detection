@@ -1,0 +1,65 @@
+{
+  "phase": "Phase 6 PaySim validation study (test frozen before scoring)",
+  "experiment": "B (PaySim)",
+  "seed": 42,
+  "input": "data/raw/paysim.csv",
+  "dataset_rows": 6362620,
+  "dataset_fraud_rows": 8213,
+  "sample": {
+    "requested": 1000000,
+    "rows": 1000000,
+    "fraud_rows": 1291,
+    "fraud_rate": 0.001291,
+    "sampled_after_full_file_history": true
+  },
+  "split": {
+    "train_rows": 600000,
+    "validation_rows": 200000,
+    "test_rows": 200000,
+    "train_fraud": 775,
+    "validation_fraud": 258,
+    "test_fraud": 258
+  },
+  "cv_folds": 3,
+  "cv_scoring": "average_precision",
+  "rule_baseline": {
+    "feature": "amount",
+    "threshold_chosen_on_training": 3671853.86
+  },
+  "tuned_thresholds_on_validation": {
+    "Logistic Regression (none)": 0.076018,
+    "Logistic Regression (balanced)": 0.984464,
+    "Decision Tree (none)": 0.304348,
+    "Decision Tree (balanced)": 0.997581,
+    "Random Forest (none)": 0.21918,
+    "Random Forest (balanced)": 0.98424,
+    "Isolation Forest": 0.614572
+  },
+  "model_input_columns": [
+    "type",
+    "amount",
+    "log_amount",
+    "hour",
+    "dest_is_merchant",
+    "dest_prior_txn_count",
+    "dest_prior_amount_sum",
+    "amount_to_dest_prior_mean"
+  ],
+  "excluded_columns": [
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "isFlaggedFraud",
+    "nameOrig",
+    "nameDest"
+  ],
+  "hour_assumption": "hour = step % 24: the PaySim step column is treated as an hour index, so each step is one hour modulo one day",
+  "validation_rows": 17,
+  "max_validation_pr_auc": 0.487,
+  "near_perfect_warning": false,
+  "warning_threshold": 0.98,
+  "sender_history_used": false,
+  "business_rules_applied": false,
+  "business_rules_note": "Business rules and cost assumptions belong to Experiment A; they are not applied to PaySim."
+}

@@ -1,20 +1,21 @@
 # Test table (evidence from real runs)
 
-Run on 21 December 2026 in the project virtual environment. Full suite output:
+Run on 29-30 December 2026 in the project virtual environment. Full suite output:
 
 ```text
 $ .venv/bin/python -m pytest -v --tb=short
-collected 83 items
-tests/test_decision.py ...........                                       [ 13%]
-tests/test_evaluate.py ........                                          [ 22%]
-tests/test_features.py .........                                         [ 33%]
-tests/test_generator.py ...............                                  [ 51%]
-tests/test_pipeline.py ........                                          [ 61%]
-tests/test_predict.py ..........                                         [ 73%]
-tests/test_rules.py ..............                                       [ 90%]
+collected 95 items
+tests/test_benchmark.py ............                                     [ 12%]
+tests/test_decision.py ...........                                       [ 24%]
+tests/test_evaluate.py ........                                          [ 32%]
+tests/test_features.py .........                                         [ 42%]
+tests/test_generator.py ...............                                  [ 57%]
+tests/test_pipeline.py ........                                          [ 66%]
+tests/test_predict.py ..........                                         [ 76%]
+tests/test_rules.py ..............                                       [ 91%]
 tests/test_setup.py ....                                                 [ 95%]
 tests/test_train.py ....                                                 [100%]
-============================= 83 passed in 48.13s =============================
+============================= 95 passed in 50.42s =============================
 ```
 
 Rule boundary outputs below are real output from
@@ -64,6 +65,19 @@ decision functions on fixed inputs). Test names refer to `tests/` files.
 | T39 | Decision reasons and escalation (`test_build_decision_reason_covers_approve_block_and_escalation`) | scores 0.01/0.05+[R04,R06]/0.9 with actions | reason lists score, thresholds, every fired rule ID/text and final decision; notes rule escalation | Approve reason includes score/thresholds/`Rules fired: none`/final Approve; escalation includes R04 and R06 plain-English text and `Final decision: Review (rules escalated model decision).`; Block reason includes `Block` | PASS |
 | T40 | `predict.py` CLI end to end (`test_predict_cli_end_to_end_preserves_input_order`) | shuffled 300-row `data/sample/new_transactions.csv` | output columns exact, input order kept, decisions valid, every row has reason | exited 0; 300 rows, columns exact, order matched shuffled input; 269 Approve, 24 Review, 7 Block; 25 rows with rules; all 300 reasons include model score, rules text and final decision; matches direct `predict_dataframe` | PASS |
 | T41 | Input validation and bad input (`test_prediction_input_validation_errors`, `test_cli_fails_clearly_for_bad_input_and_missing_files`, `test_history_snapshot_rejects_labels_and_bad_thresholds`) | missing column, label column, unexpected column, bad timestamp/amount/bool/type, duplicate ID, empty frame, negative amount, missing files, label snapshot, bad thresholds | clear rejection; optional missing `city`/`channel` allowed | all invalid cases raised `PredictionInputError` with clear messages; CLI printed `Error: Prediction input is missing required columns: amount` and exited 1; missing city/channel validated; missing files and labels/invalid thresholds rejected | PASS |
+
+| T42 | PaySim loader (`test_load_paysim_dataset_uses_explicit_dtypes_and_omits_balances`) | committed 10,000-row sample | explicit dtypes, working columns only, no balance columns | 10,000 rows; step int32, amount float64, type category, isFraud/isFlaggedFraud int8; 13 fraud; 0 missing; 4 balance columns absent | PASS |
+| T43 | PaySim loader errors (`test_loader_fails_clearly_for_missing_file_missing_column_and_empty`) | missing file, CSV missing amount, header-only CSV | clear errors | `FileNotFoundError: PaySim file not found`; `ValueError: PaySim CSV is missing required columns: amount`; `ValueError: PaySim CSV has no data rows` | PASS |
+| T44 | Excluded columns (`test_excluded_columns_are_never_model_features`) | 8 allowed feature columns; each excluded column passed as feature; altered balances/flags | only 8 allowed features; every excluded column rejected; features unchanged | 7 excluded columns matched; each forbidden column raised `ValueError: Forbidden PaySim columns present in model features`; altered balances/isFlaggedFraud left features identical; feature matrix columns exact 8 | PASS |
+| T45 | Causal destination history (`test_destination_history_is_causal_strictly_earlier_and_label_free`) | handcrafted steps 1-4 with same-step rows and a future two-row extension | same-step excluded; only strictly earlier steps; future rows change no earlier value | C10 step 1 rows count 0; both C10 step 2 rows count 2, sum 700, ratios 200/350 and 300/350; M1 step 3 count 1, sum 50, ratio 8; merchant/hour/log checks passed; future extension equal; flipped labels unchanged | PASS |
+| T46 | Stratified sample (`test_stratified_sample_is_reproducible_and_preserves_rate`) | 20,000 rows with 260 fraud; sample 2,000 seed 42 twice and seed 43; sample 25,000 | exact size, seed-reproducible, stratified, ordered | identical samples; 2,000 rows and 26 fraud; row ids monotonic; seed 43 differed; sample >= rows returned all 20,000; zero size rejected | PASS |
+| T47 | PaySim split (`test_split_is_stratified_60_20_20_and_excludes_forbidden_columns`) | 1,000-row benchmark-like frame with 50 fraud | 600/200/200 stratified, reproducible, clean feature columns | lengths 600/200/200; fraud total 50 across disjoint splits; repeated split equal; feature columns exact 8, no forbidden, target int64 | PASS |
+| T48 | PaySim amount rule (`test_single_amount_rule_threshold_is_chosen_on_training_only`) | synthetic train/validation amounts and labels | threshold equals training F1 tune; validation labels do not change it | threshold matched `tune_threshold_max_f1` on train; validation scores equalled amounts; flipping validation labels left threshold unchanged | PASS |
+| T49 | Existing-rule baseline (`test_existing_rule_baseline_row_uses_hard_flags_and_blank_pr_auc`) | y `[1,0,1,0]`, flags `[1,0,0,0]` | TP 1, FP 0, FN 1, TN 2; hard-flag row, blank PR-AUC | TP 1, FP 0, FN 1, TN 2; precision 1.0, recall 0.5, F1 0.6667; threshold `flagged==1`; PR-AUC NaN | PASS |
+| T50 | PaySim preprocessor and estimators (`test_preprocessor_and_model_factories_use_only_allowed_features`) | PaySim ColumnTransformer and fitted RF on 200 synthetic rows | only allowed numeric/categorical columns; finite probabilities; grids configured | transformers numeric 7 + categorical `type` = 8 allowed, remainder `drop`; RF scores in [0,1]; grids matched config; unknown model raised ValueError | PASS |
+| T51 | Committed PaySim sample (`test_committed_paysim_sample_is_small_and_attributed`) | `data/sample/paysim_sample.csv` and `data/sample/README.md` | 10,000 rows, 11 raw columns, small size, attribution | 10,000 rows, 11 columns, 13 fraud, 757 KB; README mentions `paysim_sample.csv`, CC BY-SA 4.0, PaySim and Lopez-Rojas | PASS |
+| T52 | Demo-only path (`test_demo_analysis_runs_on_committed_sample_without_writing_outputs`) | committed 10,000-row sample with `save_outputs=False` | 17 validation and 17 test rows, experiment B, frozen flag, no file writes | 10,000-row summary; 17 validation + 17 test rows; all experiment `B (PaySim)`; Existing rule present; `frozen_before_test` true | PASS |
+| T53 | Saved full PaySim outputs (`test_full_paysim_outputs_schema_counts_and_exclusions`) | `python -m src.benchmark --input data/raw/paysim.csv` saved files | verified dataset facts; 17-row validation/test tables; frozen selection; excluded columns absent; figures exist | 6,362,620 rows, 8,213 fraud (0.1291%), 16 flagged all fraud; nameOrig 6,353,307 unique, 9,298 repeated senders, 18,611 rows; step 1-743; 1,000,000 sample (1,291 fraud); split 600,000/200,000/200,000 (775/258/258 fraud); 17 rows each table, models/imbalance complete, existing-rule PR-AUC blank; metadata input columns exact 8 and disjoint from 7 excluded; RF `none` threshold 0.21918 frozen before test; near-perfect warning false; 3 figures exist | PASS |
 
 ## Repeated real commands behind the table
 
@@ -119,6 +133,32 @@ Full `rules_demo_output.txt` boundary lines are saved at
 `reports/results/rules_demo_output.txt`; decision/cost checks at the end of that
 file show `[0, 0, 1, 1, 1, 2, 2]`, `[1, 2, 2, 0, 1]` and
 `[1000.0, 100.0, 0.0, 0.0, 100.0, 500.0]`.
+
+```text
+$ .venv/bin/python -m src.benchmark --input data/raw/paysim.csv
+Loaded PaySim data/raw/paysim.csv: 6,362,620 rows, 8,213 fraud (0.001291), 16 isFlaggedFraud rows (expected 6,362,620 rows / 8,213 fraud)
+nameOrig repetition: 9,298 repeated senders, 18,611 rows (0.002925); sender history not used
+Stratified sample (seed 42): rows=1,000,000, fraud=1,291; split train=600,000, validation=200,000, test=200,000
+Frozen benchmark selection: Random Forest (none), threshold=0.219180, validation PR-AUC=0.4870
+PaySim held-out test results (selected rows):
+  Random Forest (none)  0.5       precision=0.9459 recall=0.2713 f1=0.4217 pr_auc=0.4985
+  Random Forest (none)  0.21918   precision=0.6842 recall=0.4031 f1=0.5073 pr_auc=0.4985
+  Existing rule (isFlaggedFraud)  precision=0.0000 recall=0.0000 f1=0.0000 pr_auc=blank
+Wrote .../reports/results/benchmark_dataset_summary.json,
+.../reports/results/benchmark_validation_results.csv,
+.../reports/results/benchmark_validation_hyperparameters.csv,
+.../reports/results/benchmark_validation_metadata.json,
+.../reports/results/benchmark_test_results.csv,
+.../reports/results/benchmark_test_metadata.json,
+.../models/paysim_thresholds.json,
+.../reports/figures/benchmark_validation_precision_recall_curves.png,
+.../reports/figures/benchmark_test_precision_recall_curve.png,
+.../reports/figures/benchmark_test_confusion_matrix.png
+```
+
+Note: the full command prints the complete 17-row validation and test tables;
+the block above is shortened for readability from the same real run saved in
+the CSV files. Other actual test commands in the suite are in T42-T53 above.
 
 ## Screenshots the student must take later
 

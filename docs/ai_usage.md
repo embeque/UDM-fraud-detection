@@ -228,6 +228,81 @@ continue
   state and Phase 5 section) and this declaration. All outputs and numbers come
   from real command runs; no screenshots or results were invented.
 
+### 7. Prompt to start Phase 6, 29 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Phase 6 actions taken by the AI
+
+- Re-read `AGENTS.md` and `PROGRESS.md`, inspected the full PaySim CSV and
+  verified 6,362,620 rows, 8,213 fraud (0.1291%), 16 `isFlaggedFraud` rows (all
+  fraud), 6,353,307 unique `nameOrig` values, 9,298 repeated senders (18,611
+  rows, 0.2925%), 743 steps (1-743), no missing values in working columns and
+  16 non-positive amounts.
+- Added Phase 6 constants to `src/config.py`: PaySim default input and sample
+  paths, expected row/fraud counts, 1,000,000-row sample size, 24-hour step
+  assumption, licence/source/citation, small benchmark hyperparameter grids,
+  runtime parallelism settings and `models/paysim_thresholds.json`.
+- Wrote `src/benchmark.py`: explicit-dtype loader that validates all 11 raw
+  columns then reads only working columns (so the four balance columns are never
+  loaded); dataset summary with `nameOrig` repetition check; causal
+  destination-history features using strictly earlier steps on the full file;
+  seeded stratified sample then 60/20/20 split; preprocessing pipeline; Dummy,
+  single amount rule (threshold on training), existing `isFlaggedFraud`
+  baseline, LR/DT/RF with both class-weight options and default/tuned thresholds
+  via small StratifiedKFold searches, and Isolation Forest; validation-only
+  selection/freeze then single test evaluation; result tables, metadata, three
+  plots and demo-only no-write mode.
+- Added `write_paysim_sample` and generated the committed
+  `data/sample/paysim_sample.csv` (10,000 rows, seed 42 stratified, 13 fraud,
+  0 flagged, 757 KB); updated `data/sample/README.md` with PaySim attribution
+  (CC BY-SA 4.0, Kaggle source, EMSS 2016 citation).
+- Added `tests/test_benchmark.py` with 12 tests covering explicit dtypes, loader
+  errors, excluded columns, strictly causal destination features, stratified
+  sampling, split, amount rule training-only threshold, existing-rule baseline,
+  preprocessing/estimator factories, sample attribution, demo-only run and saved
+  full-run outputs. Fixed two real issues found by runs/tests (the missing-column
+  test fixture omitted some columns and the sample README lacked attribution)
+  and corrected the repeated-sender row count expectation from 18,610 to the
+  actual 18,611.
+- Ran `.venv/bin/python -m src.benchmark --input data/raw/paysim.csv` (several
+  minutes due to Random Forest on 600,000 training rows) and verified the real
+  outputs: sample 1,000,000 rows / 1,291 fraud; split 600,000/200,000/200,000
+  (775/258/258 fraud); chosen Random Forest `none` (`max_depth=8`,
+  `n_estimators=100`), validation-tuned threshold 0.21918, validation PR-AUC
+  0.4870, held-out test PR-AUC 0.4985, precision 0.6842, recall 0.4031,
+  F1 0.5073, TN 199,694, FP 48, FN 154, TP 104; no near-perfect PR-AUC warning
+  (max validation 0.4870/test 0.4985, limit 0.98).
+- Extended `notebooks/fraud_analysis.ipynb` with Section 11 and Figures 12-14
+  (10 new cells -> 60 cells); implemented the full-file-present saved-results
+  branch and absent-file "demo only" sample branch; re-executed with
+  `jupyter nbconvert` (0 errors, 14 embedded images).
+- Updated `README.md`, `docs/test_table.md` (rows T42-T53, suite output and
+  benchmark command output), `PROGRESS.md` and this declaration. Verification:
+  `pytest -v --tb=short` -> 95 passed (final check 50.42s); `ruff check .` -> All
+  checks passed. No results, screenshots, history or ticket approvals were invented.
+
+### 8. Continuation prompt after the background benchmark run, 30 December 2026
+
+Verbatim text of the prompt:
+
+```text
+continue
+```
+
+### Continuation actions taken by the AI
+
+- Completed the notebook benchmark section and executed it (60 cells, 0 errors,
+  14 embedded figures), verified the saved full-run tables and metadata, and
+  recorded the real benchmark outputs in `docs/test_table.md`, `PROGRESS.md`,
+  `README.md` and this declaration.
+- Ran final verification checks (`ruff check .`, `pytest -v --tb=short` -> 95
+  passed in 50.42s) after all edits; no code or results were fabricated.
+
 ## Pending updates
 
 Add every significant later prompt and the corresponding AI actions at the end of each

@@ -160,3 +160,39 @@ PREDICTION_OUTPUT_COLUMNS = [
     "reason",
 ]
 PREDICTION_SCORE_DECIMALS = 6
+
+# ---------------------------------------------------------------------------
+# Experiment B: PaySim benchmark (Phase 6).
+# ---------------------------------------------------------------------------
+PAYSIM_DEFAULT_INPUT = DATA_RAW_DIR / "paysim.csv"
+PAYSIM_SAMPLE_PATH = DATA_SAMPLE_DIR / "paysim_sample.csv"
+PAYSIM_EXPECTED_ROWS = 6_362_620
+PAYSIM_EXPECTED_FRAUD_ROWS = 8_213
+PAYSIM_SAMPLE_SIZE = 1_000_000
+PAYSIM_SAMPLE_ROWS = 10_000
+PAYSIM_HOUR_MODULO = 24
+PAYSIM_MERCHANT_PREFIX = "M"
+PAYSIM_LOG_AMOUNT_OFFSET = 1.0
+PAYSIM_RULE_BASELINE_FEATURE = "amount"
+
+# Licence and citation details for the public benchmark dataset.
+PAYSIM_LICENCE = "CC BY-SA 4.0"
+PAYSIM_SOURCE = "https://www.kaggle.com/datasets/ealaxi/paysim1"
+PAYSIM_CITATION = (
+    "E. A. Lopez-Rojas, A. Elmir, S. Axelsson, \"PaySim: A financial mobile "
+    "money simulator for fraud detection\", EMSS 2016"
+)
+
+# Small PaySim-specific hyperparameter grids. They are deliberately small
+# because the sampled training split is large. The Random Forest maximum depth
+# is bounded so the validation search remains practical on a laptop.
+BENCHMARK_LR_PARAM_GRID = {"model__alpha": [0.1, 1.0, 10.0]}
+BENCHMARK_DT_PARAM_GRID = {"model__max_depth": [4, 8, 12]}
+BENCHMARK_RF_PARAM_GRID = {
+    "model__n_estimators": [50, 100],
+    "model__max_depth": [8],
+}
+BENCHMARK_CV_N_JOBS = 1
+BENCHMARK_RF_N_JOBS = -1
+BENCHMARK_ISOLATION_FOREST_N_JOBS = -1
+BENCHMARK_THRESHOLDS_PATH = MODELS_DIR / "paysim_thresholds.json"

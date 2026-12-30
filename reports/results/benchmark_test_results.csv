@@ -1,0 +1,18 @@
+experiment,model,imbalance_method,threshold,precision,recall,f1,pr_auc,tn,fp,fn,tp
+B (PaySim),DummyClassifier (majority),not_applicable,0.5,0.0,0.0,0.0,0.0013,199742,0,258,0
+B (PaySim),Single amount rule (amount),not_applicable,3671853.86,0.0716,0.1395,0.0946,0.0236,199275,467,222,36
+B (PaySim),Existing rule (isFlaggedFraud),not_applicable,flagged==1,0.0,0.0,0.0,,199742,0,258,0
+B (PaySim),Logistic Regression,none,0.5,0.0,0.0,0.0,0.1217,199742,0,258,0
+B (PaySim),Logistic Regression,none,0.076018,0.2228,0.1667,0.1907,0.1217,199592,150,215,43
+B (PaySim),Logistic Regression,balanced,0.5,0.0056,0.8643,0.0111,0.0398,160168,39574,35,223
+B (PaySim),Logistic Regression,balanced,0.984464,0.0812,0.1628,0.1084,0.0398,199267,475,216,42
+B (PaySim),Decision Tree,none,0.5,0.8687,0.3333,0.4818,0.4538,199729,13,172,86
+B (PaySim),Decision Tree,none,0.304348,0.6923,0.4186,0.5217,0.4538,199694,48,150,108
+B (PaySim),Decision Tree,balanced,0.5,0.0348,0.6705,0.0662,0.3401,194946,4796,85,173
+B (PaySim),Decision Tree,balanced,0.997581,0.6947,0.3527,0.4679,0.3401,199702,40,167,91
+B (PaySim),Random Forest,none,0.5,0.9459,0.2713,0.4217,0.4985,199738,4,188,70
+B (PaySim),Random Forest,none,0.21918,0.6842,0.4031,0.5073,0.4985,199694,48,154,104
+B (PaySim),Random Forest,balanced,0.5,0.0426,0.8256,0.0811,0.3225,194960,4782,45,213
+B (PaySim),Random Forest,balanced,0.98424,0.6735,0.2558,0.3708,0.3225,199710,32,192,66
+B (PaySim),Isolation Forest,not_applicable,0.5,0.0057,0.655,0.0113,0.008,170236,29506,89,169
+B (PaySim),Isolation Forest,not_applicable,0.614572,0.0164,0.1434,0.0295,0.008,197529,2213,221,37

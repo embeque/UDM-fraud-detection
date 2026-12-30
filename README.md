@@ -13,7 +13,7 @@ PaySim is simulated data and is only used to validate the pipeline.
 
 ## Status
 
-Phases 0-5 are complete:
+Phases 0-6 are complete:
 
 - **Phase 0:** project setup, Python 3.12 environment and frozen requirements.
 - **Phase 1:** seeded synthetic generator, data dictionary, sample data and tests.
@@ -26,8 +26,11 @@ Phases 0-5 are complete:
   evaluation with comparison table and plots.
 - **Phase 5:** `src/predict.py` CLI and shared scoring function, input validation,
   label-free history snapshot saved with the model, cold-start handling and tests.
+- **Phase 6:** PaySim benchmark (`src/benchmark.py`) repeating the pipeline on the
+  public simulated dataset with leakage columns excluded, causal destination
+  history, validation-only selection and held-out test results.
 
-Later phases will add the PaySim benchmark, the dashboard and the report.
+Later phases will add the dashboard and the report.
 
 ## Environment
 
@@ -191,6 +194,65 @@ What it does:
 
 The 300-row demo input `data/sample/new_transactions.csv` produces 269 Approve,
 24 Review and 7 Block decisions, with 25 rows firing at least one rule.
+
+## Run the PaySim benchmark (Experiment B, Phase 6)
+
+PaySim is a public simulated mobile-money dataset (CC BY-SA 4.0, Kaggle
+`ealaxi/paysim1`, cited as E. A. Lopez-Rojas, A. Elmir and S. Axelsson, "PaySim:
+A financial mobile money simulator for fraud detection", EMSS 2016). It is used
+only as a benchmark and never replaces the synthetic Experiment A dataset. The
+full file is expected at `data/raw/paysim.csv` (ignored by Git; path configurable
+with `--input`). A small 10,000-row committed sample is at
+`data/sample/paysim_sample.csv` for inspection and the notebook's "demo only"
+fallback.
+
+With the full PaySim CSV in place, run:
+
+```bash
+python -m src.benchmark --input data/raw/paysim.csv
+```
+
+Optional `--sample-size` changes the seeded stratified sample size (default
+1,000,000 rows). The command:
+
+- validates the 11-column PaySim schema with explicit dtypes and reports the
+  verified row count, fraud count/rate, `isFlaggedFraud` counts and how often
+  `nameOrig` repeats;
+- never loads the four balance columns (`oldbalanceOrg`, `newbalanceOrig`,
+  `oldbalanceDest`, `newbalanceDest`) into the working frame and never uses
+  `isFlaggedFraud`, `nameOrig` or `nameDest` as model features;
+- builds causal destination history on the full file before sampling: `type`,
+  `amount`, `log_amount`, `hour = step % 24` (stated assumption),
+  `dest_is_merchant`, `dest_prior_txn_count`, `dest_prior_amount_sum` and
+  `amount_to_dest_prior_mean`, using only strictly earlier steps;
+- draws a seeded stratified sample, splits 60/20/20 (stratified, seed 42),
+  fits the DummyClassifier, single amount rule (threshold chosen on training),
+  Logistic Regression, Decision Tree, Random Forest (`class_weight=None` and
+  `"balanced"`), Isolation Forest, and reports `isFlaggedFraud` as an existing
+  rule baseline row;
+- selects the benchmark configuration and threshold on validation only, writes
+  the frozen selection to `models/paysim_thresholds.json`, then scores the test
+  split once. Business rules and cost assumptions are not applied to PaySim.
+
+Outputs: `reports/results/benchmark_dataset_summary.json`,
+`benchmark_validation_results.csv`, `benchmark_validation_hyperparameters.csv`,
+`benchmark_validation_metadata.json`, `benchmark_test_results.csv`,
+`benchmark_test_metadata.json`, `models/paysim_thresholds.json`, and figures
+`benchmark_validation_precision_recall_curves.png`,
+`benchmark_test_precision_recall_curve.png`,
+`benchmark_test_confusion_matrix.png`.
+
+On the full PaySim file the run verified 6,362,620 rows and 8,213 fraud rows
+(0.1291%). The validation study selected Random Forest (`class_weight=None`,
+`max_depth=8`, `n_estimators=100`) with validation PR-AUC 0.4870 and frozen
+threshold 0.21918; on the 200,000-row test split (258 fraud) it achieved PR-AUC
+0.4985, precision 0.6842, recall 0.4031 and F1 0.5073. Scores are much lower
+than Experiment A, which is the honest benchmark result without the excluded
+balance columns.
+
+The notebook checks whether `data/raw/paysim.csv` exists: if it is absent, the
+benchmark cells run a clearly labelled "demo only" analysis on the committed
+sample while still showing the saved full-run results.
 
 ## Checks
 

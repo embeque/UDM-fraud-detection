@@ -1,0 +1,59 @@
+{
+  "phase": "Phase 6 PaySim held-out test evaluation (frozen selection)",
+  "experiment": "B (PaySim)",
+  "seed": 42,
+  "input": "data/raw/paysim.csv",
+  "split": {
+    "train_rows": 600000,
+    "validation_rows": 200000,
+    "test_rows": 200000,
+    "test_fraud_rows": 258
+  },
+  "frozen_selection": {
+    "model_name": "Random Forest",
+    "imbalance_method": "none",
+    "hyperparameters": {
+      "max_depth": 8,
+      "n_estimators": 100
+    },
+    "threshold": 0.21918,
+    "frozen_before_test": true,
+    "selection_file": "models/paysim_thresholds.json"
+  },
+  "test_rows": 17,
+  "chosen_model_test_pr_auc": 0.4985,
+  "chosen_model_test_metrics_at_frozen_threshold": {
+    "precision": 0.6842,
+    "recall": 0.4031,
+    "f1": 0.5073,
+    "tn": 199694,
+    "fp": 48,
+    "fn": 154,
+    "tp": 104,
+    "pr_auc": 0.4985
+  },
+  "max_test_pr_auc": 0.4985,
+  "near_perfect_warning": false,
+  "warning_threshold": 0.98,
+  "model_input_columns": [
+    "type",
+    "amount",
+    "log_amount",
+    "hour",
+    "dest_is_merchant",
+    "dest_prior_txn_count",
+    "dest_prior_amount_sum",
+    "amount_to_dest_prior_mean"
+  ],
+  "excluded_columns": [
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "isFlaggedFraud",
+    "nameOrig",
+    "nameDest"
+  ],
+  "hour_assumption": "hour = step % 24: the PaySim step column is treated as an hour index, so each step is one hour modulo one day",
+  "business_rules_applied": false
+}

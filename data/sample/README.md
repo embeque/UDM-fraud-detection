@@ -12,6 +12,17 @@ and can be regenerated exactly with:
 python -m src.generator
 ```
 
-Attribution: all rows are synthetic and were produced by this project's own
-generator. No real customer, bank or card data is included. The PaySim benchmark
-data (CC BY-SA 4.0) is not included in this sample.
+`paysim_sample.csv` is a small 10,000-row seeded stratified sample (seed 42) of the
+public PaySim benchmark dataset (Experiment B), kept with all 11 original columns
+for inspection and for the notebook's "demo only" fallback when the full file is
+absent. It is not used for the reported full benchmark results. PaySim is itself
+simulated data, licensed CC BY-SA 4.0, from
+`https://www.kaggle.com/datasets/ealaxi/paysim1`; cite E. A. Lopez-Rojas, A.
+Elmir and S. Axelsson, "PaySim: A financial mobile money simulator for fraud
+detection", EMSS 2016. The full PaySim CSV is at `data/raw/paysim.csv` (ignored by
+Git).
+
+Attribution: the synthetic `transactions_sample.csv` rows were produced by this
+project's own generator. No real customer, bank or card data is included. Apart
+from the cited PaySim sample, the PaySim benchmark data is not included in the
+repository.

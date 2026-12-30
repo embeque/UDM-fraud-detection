@@ -1,0 +1,43 @@
+{
+  "phase": "Phase 6 frozen PaySim benchmark selection (before test)",
+  "experiment": "B (PaySim)",
+  "seed": 42,
+  "sample_size_requested": 1000000,
+  "sample_rows": 1000000,
+  "sample_fraud_rows": 1291,
+  "model_name": "Random Forest",
+  "imbalance_method": "none",
+  "class_weight": null,
+  "hyperparameters": {
+    "max_depth": 8,
+    "n_estimators": 100
+  },
+  "threshold": 0.21918,
+  "validation_pr_auc": 0.487,
+  "validation_f1": 0.5169,
+  "selection_rule": "Highest validation PR-AUC among supervised models and Isolation Forest; ties broken by higher validation-tuned F1, then model name and imbalance method. Threshold tuned on validation only.",
+  "model_input_columns": [
+    "type",
+    "amount",
+    "log_amount",
+    "hour",
+    "dest_is_merchant",
+    "dest_prior_txn_count",
+    "dest_prior_amount_sum",
+    "amount_to_dest_prior_mean"
+  ],
+  "excluded_columns": [
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "isFlaggedFraud",
+    "nameOrig",
+    "nameDest"
+  ],
+  "hour_assumption": "hour = step % 24: the PaySim step column is treated as an hour index, so each step is one hour modulo one day",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://www.kaggle.com/datasets/ealaxi/paysim1",
+  "citation": "E. A. Lopez-Rojas, A. Elmir, S. Axelsson, \"PaySim: A financial mobile money simulator for fraud detection\", EMSS 2016",
+  "frozen_before_test": true
+}
